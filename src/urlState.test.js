@@ -145,6 +145,13 @@ describe('encodeState / decodeState', () => {
     ])
   })
 
+  it('round-trips SAC mode', () => {
+    const params = encodeState({ ...baseState, mode: 'sac' })
+    expect(params.get('m')).toBe('sac')
+    expect(params.get('c')).toBeNull()
+    expect(decodeState(params).mode).toBe('sac')
+  })
+
   it('round-trips growing mode with preset', () => {
     const state = {
       ...baseState,

@@ -53,6 +53,15 @@ describe('runSavedScenario', () => {
     expect(run.result.totalCorrection).toBe(0)
   })
 
+  it('keeps SAC from the saved scenario', () => {
+    const run = runSavedScenario(query({ mode: 'sac' }))
+    expect(run.modeLabel).toBe('SAC')
+    const first = run.result.schedule[0]
+    const last = run.result.schedule.at(-1)
+    expect(first.payment).toBeGreaterThan(last.payment)
+    expect(first.amortization).toBeCloseTo(run.result.principal / run.result.months, 2)
+  })
+
   it('reports a cost summary with CET', () => {
     const run = runSavedScenario(query({ costInputs: { upfront: '2.000,00', monthlyAdmin: '', mipMonthly: '', dfiAnnual: '' } }))
     expect(run.cost.totalCost).toBeGreaterThan(0)
