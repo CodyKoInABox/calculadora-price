@@ -3,7 +3,6 @@ import { curvePresets, parseMoney, simulateFinancing, monthlyToAnnual } from './
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number, currentYearMonth } from './format'
 import { DEFAULT_DOWN, DEFAULT_INTEREST, DEFAULT_MAX_PAYMENT, DEFAULT_MONTHS, DEFAULT_PROPERTY } from './defaults'
 import { applyUrlToHistory, buildShareUrl, decodeState, encodeState } from './urlState'
-import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import { solveInBackground } from './solverClient'
 import { computeCost, EMPTY_COST_INPUTS, parseCostInputs } from './engine/costs'
 import CostsEditor from './components/CostsEditor'
@@ -24,6 +23,7 @@ import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
 import { DEFAULT_APP_STATE, cloneExtras, cloneScenario, defaultScenarioA, defaultScenarioB, getStorage, prepareScheduleInputs, runScenario, toMonthlyRate, newExtra } from './appState'
 import { saveBlob } from './download'
+import { loadExportPdf } from './exportPdfLoader'
 
 const DIRECTION_HINTS = {
   forward: 'Informe imóvel, entrada, prazo e juros para ver a parcela.',
@@ -932,7 +932,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setStartMonth}
               onExport={() => exportAbCompareCsv(abResult?.a?.schedule, abResult?.b?.schedule, startMonth)}
-              onExportPdf={() => exportAbReport(abResult)}
+              onExportPdf={() => loadExportPdf().then(m => m.exportAbReport(abResult))}
             />
           )}
           {mode === 'compare' && (
@@ -942,7 +942,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setStartMonth}
               onExport={() => exportCompareCsv(compareResult?.price?.schedule, compareResult?.sac?.schedule, startMonth)}
-              onExportPdf={() => exportCompareReport(compareResult, { rateLabel })}
+              onExportPdf={() => loadExportPdf().then(m => m.exportCompareReport(compareResult, { rateLabel }))}
             />
           )}
           {mode !== 'ab' && mode !== 'compare' && (
@@ -952,7 +952,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setStartMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}
-              onExportPdf={() => exportScheduleReport(result, { startMonth, modeLabel: reportModeLabel, rateLabel })}
+              onExportPdf={() => loadExportPdf().then(m => m.exportScheduleReport(result, { startMonth, modeLabel: reportModeLabel, rateLabel }))}
             />
           )}
         </div>
