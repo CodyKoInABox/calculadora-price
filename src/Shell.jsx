@@ -12,17 +12,23 @@ import { HOME_VIEW, VIEWS, mainViews, moreViews, viewFromHash } from './navigati
 const loadPrepaymentPage = () => import('./components/PrepaymentPage')
 const loadCollectionPage = () => import('./components/CollectionPage')
 const loadRateFinderPage = () => import('./components/RateFinderPage')
+const loadRefinancePage = () => import('./components/RefinancePage')
+const loadRentBuyPage = () => import('./components/RentBuyPage')
 const PrepaymentPage = lazy(loadPrepaymentPage)
 const CollectionPage = lazy(loadCollectionPage)
 const RateFinderPage = lazy(loadRateFinderPage)
+const RefinancePage = lazy(loadRefinancePage)
+const RentBuyPage = lazy(loadRentBuyPage)
 
 // Página → componente (as que não são o simulador). Páginas novas entram aqui e em navigation.js.
 const PAGES = {
   antecipacao: PrepaymentPage,
   cobranca: CollectionPage,
-  taxa: RateFinderPage
+  taxa: RateFinderPage,
+  portabilidade: RefinancePage,
+  alugar: RentBuyPage
 }
-const PAGE_LOADERS = [loadPrepaymentPage, loadCollectionPage, loadRateFinderPage]
+const PAGE_LOADERS = [loadPrepaymentPage, loadCollectionPage, loadRateFinderPage, loadRefinancePage, loadRentBuyPage]
 
 const currentView = () => viewFromHash(window.location.hash)
 

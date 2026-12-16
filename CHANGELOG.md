@@ -8,6 +8,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Price: a última parcela não absorve mais o erro de arredondamento acumulado. Cada parcela fica a até cerca de 1 centavo da PMT exata, com o centavo escolhido mês a mês para o saldo seguir o saldo exato da Price. Exemplo: 100 mil a 2% a.m. em 480 meses terminava com última parcela de 1.367,83 (regular 2.000,15); agora termina em 2.000,15. As parcelas podem variar 1 centavo entre si. SACRE sem TR acompanha a Price; SAC, Curva e SACRE com TR não mudam.
 
 ### Adicionado
+- Página "Alugar ou comprar?" (em Mais ferramentas): patrimônio de quem compra financiado × quem aluga e investe a diferença, com as premissas na tela, tabela ano a ano e estado na URL.
+- Página "Portabilidade ou refinanciamento" (em Mais ferramentas): nova parcela, total que falta pagar, retorno dos custos da troca e CET da proposta, com estado na URL.
 - Botões "Antecipar parcelas" e "Simular atraso" abaixo do resumo, abrindo essas páginas com o financiamento da simulação; Antecipação e Cobrança agora guardam o estado na URL.
 - "Amortizar ou investir?" de volta, recolhido abaixo do resumo quando há pagamentos extras. Agora compara o patrimônio final com os mesmos fluxos de caixa (o que deixa de ir para as parcelas ao amortizar também rende), com IR regressivo opcional e taxa de empate. Motor em #78.
 - IOF e tarifas financiadas: em Seguros e taxas, switch de IOF (0,0082% ao dia até 365 dias + 0,38%, editáveis; desligado por padrão porque o SFH é isento) e "Financiar tarifas e IOF", que soma tarifas e IOF ao valor financiado. Tudo entra no CET. Link com `iof=1`, `iofd=`, `ioff=`, `fin=1`. Motor em #64.
