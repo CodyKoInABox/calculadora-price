@@ -210,6 +210,10 @@ export const HELP_SECTIONS = [
       {
         term: 'Descobrir a taxa',
         text: 'Para ofertas "N vezes de R$ X": informe o preço à vista, o número e o valor das parcelas. A taxa mensal é a que iguala o preço à vista (menos a entrada) às parcelas descontadas mês a mês (TIR); a anual é (1 + mensal)^12 − 1. Com "primeira parcela no ato", ela é paga na compra. Tarifas pagas no ato entram só no CET. O botão "Ver tabela e gráficos" abre o simulador com essa taxa.'
+      },
+      {
+        term: 'Portabilidade ou refinanciamento',
+        text: 'Em "Mais ferramentas". Informe o saldo devedor de hoje, o prazo restante e os juros do contrato atual, e a taxa e o prazo da proposta. Mostra a nova parcela, o total que ainda falta pagar nos dois casos (com os custos à vista somados à proposta), em quantos meses a diferença das parcelas paga esses custos e o CET da proposta. Custos podem ser pagos à vista ou somados ao novo saldo. Em "Mais opções": correção do saldo (a mesma nos dois contratos) e o rendimento do seu dinheiro, para ver a economia em valor de hoje. Prazo maior baixa a parcela mas pode custar mais no total.'
       }
     ]
   },

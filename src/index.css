@@ -1541,3 +1541,8 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
 .invest-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .invest-verdict { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; background: var(--color-primary-soft); color: var(--color-primary); }
 @media (max-width: 640px) { .invest-compare { grid-template-columns: 1fr; } }
+
+.refinance-gain { color: var(--color-success, #15803d); }
+.refinance-loss { color: var(--color-danger, #b91c1c); }
+.refinance-assumptions { margin-top: 14px; }
+.refinance-assumptions ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--text-sm); color: var(--color-text-2); }
