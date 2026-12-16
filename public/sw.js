@@ -72,6 +72,11 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
 
   if (request.mode === 'navigate') {
+    // Each page has its own HTML (/calculadora-price/tabela-sac/…), cached by path
+    // without the query. Offline, an uncached page falls back to the home page:
+    // the app picks the screen from the path, so it still works.
+    const url = new URL(request.url)
+    const pageKey = url.origin + url.pathname + (url.pathname.endsWith('/') || url.pathname.includes('.') ? '' : '/')
     event.respondWith(
       fetch(request)
         .then(response => {
@@ -81,13 +86,13 @@ self.addEventListener('fetch', event => {
             event.waitUntil(
               caches
                 .open(CACHE)
-                .then(cache => cache.put(SCOPE, copy))
-                .then(() => pruneStaleAssets(forPrune))
+                .then(cache => cache.put(pageKey, copy))
+                .then(() => (pageKey === SCOPE ? pruneStaleAssets(forPrune) : pruneStaleAssets()))
             )
           }
           return response
         })
-        .catch(() => caches.match(SCOPE))
+        .catch(() => caches.match(pageKey).then(cached => cached || caches.match(SCOPE)))
     )
     return
   }
