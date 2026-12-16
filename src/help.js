@@ -174,7 +174,11 @@ export const HELP_SECTIONS = [
       {
         term: 'DFI',
         text: 'Seguro de danos ao imóvel, em % ao ano sobre o valor do bem.'
-      }
+      },
+      {
+        term: 'IOF e tarifas financiadas',
+        text: 'Em Seguros e taxas. IOF de pessoa física: 0,0082% ao dia sobre cada amortização, contando os dias até o vencimento (mês de 30 dias) e no máximo 365 dias, mais 0,38% fixo sobre o valor liberado. As alíquotas são editáveis. Financiamento habitacional do SFH é isento, por isso vem desligado. Sem financiar, IOF e tarifas são pagos no ato e entram no CET. Com "Financiar tarifas e IOF", eles somam ao valor financiado (o IOF incide sobre o próprio total, então o valor é achado por aproximações sucessivas), a parcela sobe e o CET considera que você recebeu só o valor pedido. No cálculo inverso e no A vs B, o IOF é sempre pago no ato.'
+      },
     ]
   },
   {
