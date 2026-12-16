@@ -8,6 +8,7 @@ import MultiComparePanel from './components/MultiComparePanel'
 import IncomeLimit from './components/IncomeLimit'
 import CurveEditor from './components/CurveEditor'
 import ResultsPanel from './components/ResultsPanel'
+import InvestPanel from './components/InvestPanel'
 import ComparePanel from './components/ComparePanel'
 import AbComparePanel from './components/AbComparePanel'
 import { SiteFooter } from './components/SiteMeta'
@@ -454,6 +455,7 @@ export default function App() {
               mode={mode}
               sacre={sacreActive}
               income={isInverse ? 0 : incomeValue}
+              afterSummary={!isInverse && result?.noExtras ? <InvestPanel result={result} /> : null}
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}
