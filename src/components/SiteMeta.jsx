@@ -28,18 +28,17 @@ function formatUpdatedAt(iso) {
   }
 }
 
-export function AuthorCredit() {
+export function GitHubLink() {
   return (
     <a
-      className="author-credit"
-      href={AUTHOR}
+      className="icon-btn"
+      href={REPO}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label="Código no GitHub (CodyKoInABox)"
+      title="Código no GitHub"
     >
       <GitHubIcon />
-      <span>
-        Criado por <strong>CodyKoInABox</strong>
-      </span>
     </a>
   )
 }
@@ -64,16 +63,19 @@ export function TestBadge() {
   )
 }
 
-export function FeedbackLink({ variant = 'hero' }) {
+export function FeedbackLink({ variant = 'footer' }) {
+  const icon = variant === 'icon'
   return (
     <a
-      className={variant === 'footer' ? 'feedback-link footer' : 'feedback-link'}
+      className={icon ? 'icon-btn' : 'feedback-link'}
       href={`${REPO}/issues/new`}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={icon ? 'Reportar bug' : undefined}
+      title={icon ? 'Reportar bug' : undefined}
     >
-      <FeedbackIcon />
-      <span>Reportar bug</span>
+      <FeedbackIcon size={icon ? 18 : 16} />
+      {!icon && <span>Reportar bug</span>}
     </a>
   )
 }
