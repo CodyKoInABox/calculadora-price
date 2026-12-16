@@ -276,6 +276,45 @@ function buildPricePlan(balanceAtStart, rate, startMonth, endMonth) {
   return { plan }
 }
 
+/**
+ * Price e SAC com correção monetária constante c ao mês (TR ou IPCA estimados).
+ *
+ * Todo mês o saldo é corrigido por (1+c) antes dos juros, como no SFH. Com c constante, a tabela
+ * nominal é a tabela real (sem correção) multiplicada pelo índice acumulado F_k = (1+c)^k:
+ * - Price: parcela_k = PMT·F_k, com PMT = PV·i/(1−(1+i)^−n);
+ * - SAC: amortização_k = (PV/n)·F_k e juros_k = PV·(1−(k−1)/n)·i·F_k;
+ * - saldo nominal após k meses = saldo real da tabela·F_k.
+ * Como na Price sem correção, a parcela de cada mês é escolhida em centavos para o saldo seguir
+ * esse saldo exato, e o arredondamento não se acumula na última parcela.
+ * Um segmento recomeça (start, saldo, prazo restante) quando um balão reduz a parcela.
+ */
+function startIndexedSegment(start, balance, span) {
+  return { start, balance, span, factor: 1, tracking: true }
+}
+
+function indexedRegular(plan, month, balance, interest, rate, mode) {
+  const due = balance + interest
+  if (!Number.isSafeInteger(due)) return null
+  if (!plan.tracking) {
+    const real = mode === 'price'
+      ? pricePayment(plan.balance, rate, plan.span)
+      : plan.balance / plan.span
+    const amount = Math.round(real * plan.factor)
+    if (!Number.isSafeInteger(amount)) return null
+    return Math.min(due, mode === 'price' ? amount : interest + amount)
+  }
+  const left = plan.span - (month - plan.start)
+  if (left <= 0) return due
+  const remaining = mode === 'sac' || rate === 0
+    ? left / plan.span
+    : Math.expm1(-left * Math.log1p(rate)) / Math.expm1(-plan.span * Math.log1p(rate))
+  const target = Math.round(plan.factor * plan.balance * remaining)
+  if (!Number.isSafeInteger(target)) return null
+  let pay = Math.min(due, Math.max(0, due - target))
+  if (pay >= due && due > 0) pay = due - 1
+  return pay
+}
+
 function roundedRatio(value, divisor) {
   const result = Math.round(value / divisor)
   return Number.isSafeInteger(result) && result >= 0 ? result : null
@@ -552,14 +591,17 @@ function runSimulation({
     extraEffect
   })
   if (common.error) return { error: common.error }
-  if (!Number.isFinite(correctionRate) || correctionRate < 0 || (correctionRate > 0 && mode !== 'sacre')) {
-    return { error: 'A correção TR só está disponível no sistema SACRE e deve ser um percentual não negativo.' }
+  if (!Number.isFinite(correctionRate) || correctionRate < 0 || (correctionRate > 0 && mode === 'growing')) {
+    return { error: 'A correção monetária (TR/IPCA) vale para Price, SAC e SACRE e deve ser um percentual não negativo.' }
   }
 
   const principal = propertyCents - downCents
   const weights = mode === 'growing' ? curveWeights(months, curveControls) : null
   // SACRE without TR is Price; with TR the installment is reset every anniversary.
-  const trackedPrice = mode === 'price' || (mode === 'sacre' && correctionRate === 0)
+  const trackedPrice = (mode === 'price' || mode === 'sacre') && correctionRate === 0
+  // Price e SAC com correção monetária: o plano é o real (sem correção) multiplicado pelo índice.
+  const indexed = correctionRate > 0 && (mode === 'price' || mode === 'sac')
+  let indexedPlan = indexed ? startIndexedSegment(0, principal, months) : null
   let pricePlan = null
   if (trackedPrice) {
     const built = buildPricePlan(principal, rate, 1, months)
@@ -594,13 +636,14 @@ function runSimulation({
 
   for (let month = 1; month <= months && balance > 0; month++) {
     let correction = 0
-    if (mode === 'sacre' && correctionRate > 0) {
+    if (correctionRate > 0) {
       correction = roundedInterest(balance, correctionRate)
       if (correction === null) return { error: 'A correção TR excedeu o limite numérico.' }
       balance = addSafe(balance, correction)
       if (balance === null) return { error: 'O saldo excedeu o limite numérico.' }
       totalCorrection = addSafe(totalCorrection, correction)
       if (totalCorrection === null) return { error: 'Os totais excederam o limite numérico.' }
+      if (indexed) indexedPlan.factor *= 1 + correctionRate
     }
     // SACRE: installment is recalculated at each anniversary over the TR-corrected balance.
     if (mode === 'sacre' && (month - 1) % 12 === 0) {
@@ -612,7 +655,10 @@ function runSimulation({
 
     let regular
     let rowFloorApplied = false
-    if (trackedPrice) {
+    if (indexed) {
+      regular = indexedRegular(indexedPlan, month, balance, interest, rate, mode)
+      if (regular === null) return { error: 'O cálculo com correção monetária excedeu o limite numérico.' }
+    } else if (trackedPrice) {
       regular = pricePlan.get(month)
       if (regular === undefined) return { error: 'Não foi possível calcular uma parcela PRICE finita.' }
     } else if (mode === 'price' || mode === 'sacre') {
@@ -658,10 +704,14 @@ function runSimulation({
     balance = nextBalance
 
     if (balance === 0) break
+    // Balão com "reduzir prazo": a parcela real segue a mesma e o saldo acaba antes.
+    if (indexed && paid.balloon > 0 && extraEffect !== 'payment') indexedPlan.tracking = false
     if (extraEffect !== 'payment' || paid.balloon === 0 || month === months) continue
 
     const remainingMonths = months - month
-    if (trackedPrice) {
+    if (indexed) {
+      indexedPlan = startIndexedSegment(month, balance, remainingMonths)
+    } else if (trackedPrice) {
       const built = buildPricePlan(balance, rate, month + 1, months)
       if (built.error) return { error: built.error }
       pricePlan = built.plan
