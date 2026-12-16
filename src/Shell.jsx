@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import App from './App'
+import { loadChart } from './useChartLib'
 import PrepaymentPage from './components/PrepaymentPage'
 import CollectionPage from './components/CollectionPage'
 
@@ -30,6 +31,20 @@ export default function Shell() {
     window.history.pushState(null, '', url)
     setView(target.id)
   }
+
+  // Depois do load, busca o chunk do Chart.js em segundo plano mesmo quando a
+  // tela aberta não mostra gráfico, para que ele fique no cache offline (sw.js).
+  useEffect(() => {
+    const prefetch = () => {
+      loadChart().catch(() => {})
+    }
+    if (document.readyState === 'complete') {
+      const id = setTimeout(prefetch, 0)
+      return () => clearTimeout(id)
+    }
+    window.addEventListener('load', prefetch, { once: true })
+    return () => window.removeEventListener('load', prefetch)
+  }, [])
 
   return (
     <>
