@@ -1433,3 +1433,24 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
 .inst-row { background: var(--color-surface); border-radius: var(--radius-sm); }
 .empty p strong { color: var(--color-text); }
 
+
+/* ---------- Polimento mobile ---------- */
+.result-peek { display: none; }
+@media (max-width: 1100px) {
+  .result-peek {
+    position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: var(--space-3) max(var(--space-4), env(safe-area-inset-right, 0px)) max(var(--space-3), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+    background: var(--color-surface); border-top: 1px solid var(--color-border);
+    box-shadow: 0 -6px 20px rgb(0 0 0 / 0.08);
+  }
+  .result-peek-text { display: grid; min-width: 0; }
+  .result-peek-text span { color: var(--color-muted); font-size: 12px; }
+  .result-peek-text strong { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .result-peek-btn { flex: none; width: auto; margin: 0; min-height: 44px; padding: 0 var(--space-4); }
+}
+@media (max-width: 760px) {
+  .page-head h1 { font-size: clamp(24px, 7vw, 30px); }
+  .page-lead { font-size: var(--text-sm); }
+}
+@media print { .result-peek { display: none !important; } }
