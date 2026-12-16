@@ -115,8 +115,8 @@ export const HELP_SECTIONS = [
         text: 'Soma das tarifas iniciais, da taxa de administração, do MIP e do DFI calculados mês a mês.'
       },
       {
-        term: 'Correção TR acumulada',
-        text: 'Total das correções aplicadas ao saldo no SACRE. Aparece só quando há TR.'
+        term: 'Correção monetária acumulada',
+        text: 'Total das correções aplicadas ao saldo (TR no SACRE ou o índice de Correção monetária). Aparece só quando há correção.'
       },
       {
         term: 'Saldo devedor',
@@ -151,13 +151,17 @@ export const HELP_SECTIONS = [
       {
         term: 'Reduzir prazo',
         text: 'Os extras amortizam o saldo, a parcela contratada continua igual e o financiamento termina antes.'
-      }
+      },
+      {
+        term: 'Amortizar ou investir?',
+        text: 'Aparece recolhido abaixo do resumo quando há pagamentos extras. Compara o patrimônio no fim do contrato, com a dívida quitada nos dois casos: investindo os extras (cada um rende até o fim) ou amortizando e investindo a diferença de parcela que deixa de pagar todo mês. O rendimento é anual efetivo e constante; marque "Isento de IR" para LCI/LCA, senão vale o IR regressivo sobre o ganho. A taxa de empate mostra a partir de que rendimento investir compensa. Seguros e taxas não entram nesta conta.'
+      },
     ]
   },
   {
     id: 'custos',
     title: 'Seguros e taxas',
-    intro: 'Esses valores entram só no CET. A parcela não muda.',
+    intro: 'Esses valores entram no CET. A parcela só muda se você financiar tarifas e IOF.',
     items: [
       {
         term: 'Tarifas iniciais',
@@ -215,7 +219,7 @@ export const HELP_SECTIONS = [
     items: [
       {
         term: 'Simulação estimativa',
-        text: 'Não inclui correção monetária além da TR informada, impostos, nem custos que não foram preenchidos. Não substitui a análise de um profissional nem a proposta de uma instituição financeira.'
+        text: 'Correção monetária, IOF, seguros e taxas só entram se você informar, e a correção usa um índice constante. Não inclui outros impostos nem custos que não foram preenchidos. Não substitui a análise de um profissional nem a proposta de uma instituição financeira.'
       }
     ]
   }

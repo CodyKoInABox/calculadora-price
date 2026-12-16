@@ -29,8 +29,4 @@ describe('help content', () => {
     }
   })
 
-  it('does not explain the removed "amortizar ou investir" panel', () => {
-    const text = JSON.stringify(HELP_SECTIONS).toLowerCase()
-    expect(text).not.toContain('amortizar ou investir')
-  })
 })
