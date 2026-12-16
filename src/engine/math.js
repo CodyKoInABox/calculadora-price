@@ -230,6 +230,52 @@ function pricePaymentInCents(principal, rate, months) {
   return toCents(payment)
 }
 
+/**
+ * Price installment plan in whole cents for the segment [startMonth, endMonth].
+ *
+ * Rounding one constant installment to the cent leaves a per-month error that compounds
+ * as (1+i)^k. Over long terms a single cent of rounding moves the final installment by
+ * many reais, and above ~2.1% a.m. the rounded installment can equal the monthly interest,
+ * so nothing is amortized. Instead every installment stays within one cent of the exact
+ * PMT, and each month the cent (floor or ceil) is chosen so the balance in cents follows
+ * the exact Price balance PV*(1+i)^k - PMT*((1+i)^k - 1)/i, written as the present value
+ * of the remaining installments for numerical stability. The rounding residue is thus
+ * spread over the term instead of landing on the last installment.
+ */
+function buildPricePlan(balanceAtStart, rate, startMonth, endMonth) {
+  const span = endMonth - startMonth + 1
+  const payment = pricePayment(fromCents(balanceAtStart), rate, span)
+  if (!Number.isFinite(payment)) return { error: 'Não foi possível calcular uma parcela PRICE finita.' }
+  const paymentCents = payment * 100
+
+  const plan = new Map()
+  let balance = balanceAtStart
+  for (let k = 1; k <= span && balance > 0; k++) {
+    const interest = roundedInterest(balance, rate)
+    if (interest === null) return { error: 'O cálculo dos juros excedeu o limite numérico.' }
+    const due = addSafe(balance, interest)
+    if (due === null) return { error: 'O saldo excedeu o limite numérico.' }
+
+    let pay
+    if (k === span) {
+      pay = due
+    } else {
+      const left = span - k
+      const ideal = rate === 0
+        ? balanceAtStart * left / span
+        : paymentCents * -Math.expm1(-left * Math.log1p(rate)) / rate
+      pay = due - Math.round(ideal)
+      if (!Number.isSafeInteger(pay)) return { error: 'Não foi possível calcular uma parcela PRICE finita.' }
+      pay = Math.min(due, Math.max(0, pay))
+      // Never settle before the end of the segment: the last installment closes the balance.
+      if (pay >= due && due > 0) pay = due - 1
+    }
+    plan.set(startMonth + k - 1, pay)
+    balance = due - pay
+  }
+  return { plan }
+}
+
 function roundedRatio(value, divisor) {
   const result = Math.round(value / divisor)
   return Number.isSafeInteger(result) && result >= 0 ? result : null
@@ -512,6 +558,14 @@ function runSimulation({
 
   const principal = propertyCents - downCents
   const weights = mode === 'growing' ? curveWeights(months, curveControls) : null
+  // SACRE without TR is Price; with TR the installment is reset every anniversary.
+  const trackedPrice = mode === 'price' || (mode === 'sacre' && correctionRate === 0)
+  let pricePlan = null
+  if (trackedPrice) {
+    const built = buildPricePlan(principal, rate, 1, months)
+    if (built.error) return { error: built.error }
+    pricePlan = built.plan
+  }
   let priceContract = mode === 'price' || mode === 'sacre' ? pricePaymentInCents(principal, rate, months) : null
   let sacAmortization = mode === 'sac' ? roundedRatio(principal, months) : null
   let curveContract = null
@@ -558,7 +612,10 @@ function runSimulation({
 
     let regular
     let rowFloorApplied = false
-    if (mode === 'price' || mode === 'sacre') {
+    if (trackedPrice) {
+      regular = pricePlan.get(month)
+      if (regular === undefined) return { error: 'Não foi possível calcular uma parcela PRICE finita.' }
+    } else if (mode === 'price' || mode === 'sacre') {
       regular = priceContract
     } else if (mode === 'sac') {
       regular = addSafe(interest, sacAmortization)
@@ -604,7 +661,11 @@ function runSimulation({
     if (extraEffect !== 'payment' || paid.balloon === 0 || month === months) continue
 
     const remainingMonths = months - month
-    if (mode === 'price' || mode === 'sacre') {
+    if (trackedPrice) {
+      const built = buildPricePlan(balance, rate, month + 1, months)
+      if (built.error) return { error: built.error }
+      pricePlan = built.plan
+    } else if (mode === 'price' || mode === 'sacre') {
       priceContract = pricePaymentInCents(balance, rate, remainingMonths)
       if (priceContract === null) {
         return { error: 'Não foi possível recalcular uma parcela PRICE finita.' }
