@@ -7,6 +7,8 @@
 import { HOME_VIEW, VIEWS, mainViews, moreViews, viewPath } from '../navigation.js'
 import { HOME_PAGE, SEO_PAGES, SITE_NAME, pagePath, pageUrl } from './pages.js'
 import { pageContent } from './content.js'
+import { OG_HEIGHT, OG_WIDTH, ogImageUrl } from './og.js'
+import { jsonLdScript, structuredData } from './structuredData.js'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ESCAPES[ch])
@@ -33,8 +35,17 @@ export function renderHead(page) {
     '<meta property="og:locale" content="pt_BR" />',
     '<meta property="og:type" content="website" />',
     '<meta property="og:title" content="' + escapeHtml(page.title) + '" />',
-    '<meta property="og:description" content="' + escapeHtml(page.description) + '" />'
+    '<meta property="og:description" content="' + escapeHtml(page.description) + '" />',
+    '<meta property="og:image" content="' + escapeHtml(ogImageUrl(page)) + '" />',
+    '<meta property="og:image:width" content="' + OG_WIDTH + '" />',
+    '<meta property="og:image:height" content="' + OG_HEIGHT + '" />',
+    '<meta property="og:image:alt" content="' + escapeHtml(page.h1 + ' — ' + SITE_NAME) + '" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<meta name="twitter:title" content="' + escapeHtml(page.title) + '" />',
+    '<meta name="twitter:description" content="' + escapeHtml(page.description) + '" />',
+    '<meta name="twitter:image" content="' + escapeHtml(ogImageUrl(page)) + '" />'
   )
+  if (!page.noindex) lines.push(jsonLdScript(structuredData(page, pageContent(page.slug))))
   return lines.join('\n    ')
 }
 
