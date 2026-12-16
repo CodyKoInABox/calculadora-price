@@ -9,7 +9,7 @@ import { installmentAt, totalOutlay } from '../installment'
 
 function cetNote(cost) {
   const contract = percentAa(cost.contractAnnual)
-  if (cost.totalCost <= 0) return `Sem seguros ou taxas. Contratada: ${contract}`
+  if (cost.totalCost <= 0 && !(cost.withheld > 0)) return `Sem seguros ou taxas. Contratada: ${contract}`
   const spread = number.format((cost.cetAnnual - cost.contractAnnual) * 100)
   return `Contratada: ${contract} · +${spread} p.p. por seguros e taxas`
 }
@@ -232,7 +232,9 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
   if (!result.solved && paymentVaries) details.push({ label: 'Última parcela', value: brl.format(lastPayment) })
   details.push({ label: 'Prazo', value: termLabel })
   if (result.totalBalloon > 0) details.push({ label: 'Pagamentos extras', value: brl.format(result.totalBalloon) })
-  if (result.cost && result.cost.totalCost > 0) details.push({ label: 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
+  if (result.cost && result.cost.totalCost > 0) details.push({ label: result.charges?.upfrontIof > 0 ? 'Seguros, taxas e IOF' : 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
+  if (result.charges?.iof > 0) details.push({ label: result.charges.financed > 0 ? 'IOF (financiado)' : 'IOF (pago no ato)', value: brl.format(result.charges.iof) })
+  if (result.charges?.financed > 0) details.push({ label: 'Tarifas e IOF no financiamento', value: brl.format(result.charges.financed) })
   if (result.totalCorrection > 0) details.push({ label: 'Correção monetária acumulada', value: brl.format(result.totalCorrection) })
 
   const showSummary = () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })

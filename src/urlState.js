@@ -263,6 +263,14 @@ function encodeCosts(costInputs, params) {
   if (costs.monthlyAdmin > 0) params.set('ta', moneyParam(costs.monthlyAdmin))
   if (costs.mipMonthly > 0) params.set('mip', String(costs.mipMonthly))
   if (costs.dfiAnnual > 0) params.set('dfi', String(costs.dfiAnnual))
+  if (costInputs.iof === '1') {
+    params.set('iof', '1')
+    const daily = parseNum(String(costInputs.iofDaily ?? '').replace(',', '.'))
+    const fixed = parseNum(String(costInputs.iofFixed ?? '').replace(',', '.'))
+    if (daily != null && daily >= 0 && daily !== 0.0082) params.set('iofd', String(daily))
+    if (fixed != null && fixed >= 0 && fixed !== 0.38) params.set('ioff', String(fixed))
+  }
+  if (costInputs.financeCharges === '1') params.set('fin', '1')
 }
 
 function decodeCosts(params) {
@@ -275,6 +283,14 @@ function decodeCosts(params) {
   if (mip != null && mip > 0) costInputs.mipMonthly = String(mip).replace('.', ',')
   const dfi = parseNum(params.get('dfi'))
   if (dfi != null && dfi > 0) costInputs.dfiAnnual = String(dfi).replace('.', ',')
+  if (params.get('iof') === '1') {
+    costInputs.iof = '1'
+    const daily = parseNum(params.get('iofd'))
+    const fixed = parseNum(params.get('ioff'))
+    costInputs.iofDaily = String(daily != null && daily >= 0 ? daily : 0.0082).replace('.', ',')
+    costInputs.iofFixed = String(fixed != null && fixed >= 0 ? fixed : 0.38).replace('.', ',')
+  }
+  if (params.get('fin') === '1') costInputs.financeCharges = '1'
   return Object.keys(costInputs).length ? { ...EMPTY_COST_INPUTS, ...costInputs } : null
 }
 
