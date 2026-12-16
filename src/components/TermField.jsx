@@ -1,20 +1,11 @@
 import { useId } from 'react'
+import { termInYears } from '../formHints'
 
-function yearsLabel(months) {
-  const n = Math.floor(Number(months))
-  if (!Number.isFinite(n) || n <= 0) return null
-  const years = Math.floor(n / 12)
-  const rest = n % 12
-  const parts = []
-  if (years) parts.push(`${years} ${years === 1 ? 'ano' : 'anos'}`)
-  if (rest) parts.push(`${rest} ${rest === 1 ? 'mês' : 'meses'}`)
-  return parts.join(' e ')
-}
 
 /** Prazo em meses, com a conversão em anos logo abaixo. */
 export default function TermField({ id, value, onChange }) {
   const hintId = useId()
-  const years = yearsLabel(value)
+  const years = termInYears(value)
   return (
     <div className="field">
       <label htmlFor={id}>Prazo</label>

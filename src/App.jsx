@@ -16,6 +16,7 @@ import TermField from './components/TermField'
 import ModeTabs from './components/ModeTabs'
 import AdvancedOptions from './components/AdvancedOptions'
 import { parseMoney } from './engine/math'
+import { downPaymentHint } from './formHints'
 import ExtrasEditor from './components/ExtrasEditor'
 import { useCurveEditor } from './hooks/useCurveEditor'
 import { useScenarioActions } from './hooks/useScenarioActions'
@@ -36,13 +37,6 @@ const MODE_HINTS = {
   growing: 'Você desenha se as parcelas sobem ou descem ao longo do prazo.'
 }
 
-function downPaymentHint(propertyValue, downPayment) {
-  const property = parseMoney(propertyValue)
-  const down = parseMoney(downPayment)
-  if (!(property > 0) || down < 0 || down > property) return undefined
-  const pct = Math.round((down / property) * 1000) / 10
-  return `${String(pct).replace('.', ',')}% do valor · financia R$ ${number.format(property - down)}`
-}
 
 export default function App() {
   const [scenario, dispatch] = useReducer(scenarioReducer, undefined, createInitialScenarioState)
