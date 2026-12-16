@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { betterIndex } from '../compareMetrics'
+import { betterIndex } from './compareMetrics'
 
 describe('betterIndex', () => {
   it('aponta a coluna menor quando menor é melhor', () => {
