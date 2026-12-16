@@ -154,7 +154,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
       <section className="panel empty">
         <div className="empty-icon">↗</div>
         <h2 className="panel-title">Sua simulação aparecerá aqui</h2>
-        <p>Preencha os dados e clique em calcular para visualizar parcelas, juros, extras e evolução do saldo.</p>
+        <p>Preencha os dados: parcelas, juros, extras e evolução do saldo aparecem aqui na hora.</p>
       </section>
     )
   }
@@ -209,11 +209,9 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
     stats.push({ label: 'CET', value: percentAa(result.cost.cetAnnual), note: cetNote(result.cost), accent: true })
   }
 
-  const details = [
-    { label: 'Valor financiado', value: brl.format(result.principal) },
-    { label: result.solved === 'down' ? 'Entrada mínima' : 'Entrada', value: brl.format(result.down) }
-  ]
-  if (result.solved === 'principal') details.push({ label: 'Valor do bem', value: brl.format(result.property) })
+  // O valor calculado no modo inverso já é o destaque; não repete aqui.
+  const details = [{ label: 'Valor financiado', value: brl.format(result.principal) }]
+  if (result.solved !== 'down') details.push({ label: 'Entrada', value: brl.format(result.down) })
   if (!result.solved && paymentVaries) details.push({ label: 'Última parcela', value: brl.format(lastPayment) })
   details.push({ label: 'Prazo', value: termLabel })
   if (result.totalBalloon > 0) details.push({ label: 'Pagamentos extras', value: brl.format(result.totalBalloon) })

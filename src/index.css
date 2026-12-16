@@ -1309,7 +1309,8 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
   color: var(--color-primary);
 }
 
-.form-actions { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2); margin-top: var(--space-2); }
+.form-status { margin: var(--space-2) 2px 0; font-size: var(--text-sm); color: var(--color-muted); }
+.form-actions { display: grid; grid-template-columns: 1fr; gap: var(--space-2); margin-top: var(--space-2); }
 .form-actions .calculate,
 .form-actions .share-link { margin: 0; }
 .share-link {

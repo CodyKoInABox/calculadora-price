@@ -6,7 +6,7 @@ export const HELP_SECTIONS = [
     items: [
       {
         term: 'Passo a passo',
-        text: 'Preencha o valor do bem, a entrada, os juros e o prazo. O resultado aparece ao lado e se atualiza sozinho depois de uma pausa. O botão "Calcular financiamento" força um novo cálculo.'
+        text: 'Preencha o valor do bem, a entrada, os juros e o prazo. O resultado aparece ao lado e se atualiza sozinho depois de uma pausa.'
       },
       {
         term: 'Link da simulação',
