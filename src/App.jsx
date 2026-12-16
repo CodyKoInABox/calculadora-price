@@ -1,5 +1,5 @@
 import { useEffect, useId, useReducer } from 'react'
-import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
+import { exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
 import ScenariosPanel from './components/ScenariosPanel'
@@ -11,6 +11,11 @@ import ComparePanel from './components/ComparePanel'
 import AbComparePanel from './components/AbComparePanel'
 import { SiteFooter } from './components/SiteMeta'
 import InterestField from './components/InterestField'
+import MoneyField from './components/MoneyField'
+import TermField from './components/TermField'
+import ModeTabs from './components/ModeTabs'
+import AdvancedOptions from './components/AdvancedOptions'
+import { parseMoney } from './engine/math'
 import ExtrasEditor from './components/ExtrasEditor'
 import { useCurveEditor } from './hooks/useCurveEditor'
 import { useScenarioActions } from './hooks/useScenarioActions'
@@ -22,15 +27,21 @@ import { createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 import { loadExportPdf } from './exportPdfLoader'
 
 const DIRECTION_HINTS = {
-  forward: 'Informe imóvel, entrada, prazo e juros para ver a parcela.',
-  inverse: 'Informe a parcela máxima que cabe no orçamento e veja quanto dá para financiar.'
+  forward: 'Informe o valor, a entrada, o prazo e os juros.',
+  inverse: 'Informe a parcela que cabe no orçamento e veja até quanto dá para financiar.'
 }
 
 const MODE_HINTS = {
-  price: 'Parcelas fixas: os juros caem e a amortização cresce a cada mês.',
-  growing: 'Você desenha se as parcelas sobem ou descem ao longo do prazo.',
-  compare: 'Mostra a Tabela Price e a SAC no mesmo imóvel, taxa e prazo.',
-  ab: 'Compara dois cenários independentes, cada um com taxa, prazo e extras próprios.'
+  price: 'Tabela Price: parcelas iguais; os juros caem e a amortização cresce a cada mês.',
+  growing: 'Você desenha se as parcelas sobem ou descem ao longo do prazo.'
+}
+
+function downPaymentHint(propertyValue, downPayment) {
+  const property = parseMoney(propertyValue)
+  const down = parseMoney(downPayment)
+  if (!(property > 0) || down < 0 || down > property) return undefined
+  const pct = Math.round((down / property) * 1000) / 10
+  return `${String(pct).replace('.', ',')}% do valor · financia R$ ${number.format(property - down)}`
 }
 
 export default function App() {
@@ -45,6 +56,9 @@ export default function App() {
   const monthsId = useId()
   const interestId = useId()
   const maxPaymentId = useId()
+  const directionLabelId = useId()
+  const solveLabelId = useId()
+  const systemLabelId = useId()
 
   const { result, compareResult, abResult, solving, formError, runSimulate } = useSimulation(scenario, dispatch)
   const { setters, ...actions } = useScenarioActions(scenario, dispatch, runSimulate)
@@ -72,8 +86,6 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [runSimulate, urlSyncReady])
 
-  const moneyChange = setter => e => setter(formatMoneyInput(e.target.value))
-
   const currentScenario = activeScenario === 'a' ? scenarioA : scenarioB
   const isAb = mode === 'ab'
   const isInverse = direction === 'inverse' && !isAb
@@ -86,26 +98,34 @@ export default function App() {
     : null
   const showSolvedDown = inverseSolved?.solved === 'down'
   const showSolvedProperty = inverseSolved?.solved === 'principal'
+  const isSimple = mode === 'price' || mode === 'growing'
+  const downHint = downPaymentHint(propertyValue, downPayment)
+  const costsActive = Object.values(costInputs || {}).some(v => parseMoney(v) > 0)
+  const sacreActive = mode === 'price' && sacre && !isInverse
+  const advancedCount = [sacreActive, balloonEnabled, costsActive].filter(Boolean).length
+  const advancedSummary = mode === 'price'
+    ? 'SACRE, pagamentos extras, seguros e taxas'
+    : 'Pagamentos extras, seguros e taxas'
 
   return (
     <main className="page">
       <header className="page-head">
         <h1>Simulador de financiamento</h1>
-        <p className="page-lead">Descubra a parcela, o total pago e os juros. Compare Price e SAC ou dois cenários lado a lado — direto no navegador, sem cadastro.</p>
+        <p className="page-lead">Descubra a parcela, o total pago e os juros. Compare Price e SAC ou duas propostas lado a lado — direto no navegador, sem cadastro.</p>
       </header>
 
-      <section className="workspace">
-        <aside className="panel form-panel">
-          <h2 className="panel-title">Dados do financiamento</h2>
-          <p className="panel-subtitle">Preencha os campos abaixo para montar o fluxo completo.</p>
+      <ModeTabs mode={mode} onSelect={selectMode} />
 
+      <section className="workspace">
+        <aside className="panel form-panel" aria-label="Dados do financiamento">
           {!isAb && (
             <div className="field">
-              <label>Direção do cálculo</label>
-              <div className="segmented">
+              <span className="field-label" id={directionLabelId}>O que você quer descobrir?</span>
+              <div className="segmented" role="group" aria-labelledby={directionLabelId}>
                 <button
                   type="button"
                   className={direction === 'forward' ? 'active' : ''}
+                  aria-pressed={direction === 'forward'}
                   onClick={() => selectDirection('forward')}
                 >
                   Calcular parcela
@@ -113,66 +133,32 @@ export default function App() {
                 <button
                   type="button"
                   className={direction === 'inverse' ? 'active' : ''}
+                  aria-pressed={direction === 'inverse'}
                   onClick={() => selectDirection('inverse')}
                 >
-                  A partir da parcela
+                  Quanto posso financiar
                 </button>
               </div>
-              <p className="footnote mode-hint">{DIRECTION_HINTS[direction]}</p>
+              <p className="field-hint">{DIRECTION_HINTS[direction]}</p>
             </div>
           )}
 
-          {showProperty && (
-            <div className="field">
-              <label htmlFor={propertyId}>Valor total do bem</label>
-              <div className="input-wrap">
-                <span className="prefix">R$</span>
-                <input id={propertyId} className="has-prefix" value={propertyValue} onChange={moneyChange(setters.propertyValue)} inputMode="decimal" />
-              </div>
-            </div>
-          )}
-
-          <div className="field">
-            <label>Modelo de parcelas</label>
-            <div className="segmented segmented-4">
-              <button type="button" className={mode === 'price' ? 'active' : ''} onClick={() => selectMode('price')}>
-                Price
-              </button>
-              <button type="button" className={mode === 'growing' ? 'active' : ''} onClick={() => selectMode('growing')}>
-                Curva
-              </button>
-              <button type="button" className={mode === 'compare' ? 'active' : ''} onClick={() => selectMode('compare')}>
-                Price × SAC
-              </button>
-              <button type="button" className={mode === 'ab' ? 'active' : ''} onClick={() => selectMode('ab')}>
-                A vs B
-              </button>
-            </div>
-            <p className="footnote mode-hint">{MODE_HINTS[mode]}</p>
-          </div>
-
-          {mode === 'price' && (
-            <SacreOptions
-              enabled={sacre}
-              disabled={isInverse}
-              onToggle={setters.sacre}
-              trValue={trRate}
-              onTrChange={setters.trRate}
-            />
+          {isAb && (
+            <MoneyField id={propertyId} label="Valor do bem" value={propertyValue} onChange={setters.propertyValue} hint="Igual nos dois cenários." />
           )}
 
           {isAb ? (
-            <>
+            <div className="scenario-box">
               <div className="scenario-tabs">
-                <div className="segmented">
-                  <button type="button" className={activeScenario === 'a' ? 'active' : ''} onClick={() => setters.activeScenario('a')}>
+                <div className="segmented" role="group" aria-label="Cenário em edição">
+                  <button type="button" className={activeScenario === 'a' ? 'active a' : ''} aria-pressed={activeScenario === 'a'} onClick={() => setters.activeScenario('a')}>
                     Cenário A
                   </button>
-                  <button type="button" className={activeScenario === 'b' ? 'active' : ''} onClick={() => setters.activeScenario('b')}>
+                  <button type="button" className={activeScenario === 'b' ? 'active b' : ''} aria-pressed={activeScenario === 'b'} onClick={() => setters.activeScenario('b')}>
                     Cenário B
                   </button>
                 </div>
-                <button type="button" className="scenario-copy" onClick={copyAtoB}>
+                <button type="button" className="btn-small scenario-copy" onClick={copyAtoB}>
                   Copiar A → B
                 </button>
               </div>
@@ -180,36 +166,15 @@ export default function App() {
                 Editando cenário {activeScenario.toUpperCase()}
               </p>
 
-              <div className="field">
-                <label htmlFor={downId}>Entrada</label>
-                <div className="input-wrap">
-                  <span className="prefix">R$</span>
-                  <input
-                    id={downId}
-                    className="has-prefix"
-                    value={currentScenario.downPayment}
-                    onChange={e => updateActiveScenario({ downPayment: formatMoneyInput(e.target.value) })}
-                    inputMode="decimal"
-                  />
-                </div>
-              </div>
+              <MoneyField
+                id={downId}
+                label="Entrada"
+                value={currentScenario.downPayment}
+                onChange={value => updateActiveScenario({ downPayment: value })}
+              />
 
               <div className="field-row">
-                <div className="field">
-                  <label htmlFor={monthsId}>Prazo</label>
-                  <div className="input-wrap">
-                    <input
-                      id={monthsId}
-                      type="number"
-                      value={currentScenario.months}
-                      min={1}
-                      max={600}
-                      className="has-suffix"
-                      onChange={e => updateActiveScenario({ months: e.target.value })}
-                    />
-                    <span className="suffix">meses</span>
-                  </div>
-                </div>
+                <TermField id={monthsId} value={currentScenario.months} onChange={value => updateActiveScenario({ months: value })} />
                 <InterestField
                   id={interestId}
                   interest={currentScenario.interest}
@@ -221,34 +186,41 @@ export default function App() {
                 />
               </div>
 
-              <ExtrasEditor
-                enabled={currentScenario.balloonEnabled}
-                extras={currentScenario.balloons}
-                extraEffect={currentScenario.extraEffect || 'payment'}
-                onToggle={toggleScenarioBalloons}
-                onEffectChange={value => updateActiveScenario({ extraEffect: value })}
-                onAdd={addScenarioBalloon}
-                onPatch={patchScenarioBalloon}
-                onRemove={removeScenarioBalloon}
-              />
-            </>
+              <AdvancedOptions
+                activeCount={currentScenario.balloonEnabled ? 1 : 0}
+                summary="Pagamentos extras deste cenário"
+              >
+                <ExtrasEditor
+                  enabled={currentScenario.balloonEnabled}
+                  extras={currentScenario.balloons}
+                  extraEffect={currentScenario.extraEffect || 'payment'}
+                  onToggle={toggleScenarioBalloons}
+                  onEffectChange={value => updateActiveScenario({ extraEffect: value })}
+                  onAdd={addScenarioBalloon}
+                  onPatch={patchScenarioBalloon}
+                  onRemove={removeScenarioBalloon}
+                />
+              </AdvancedOptions>
+            </div>
           ) : (
             <>
               {isInverse && (
                 <>
                   <div className="field">
-                    <label>Resolver</label>
-                    <div className="segmented">
+                    <span className="field-label" id={solveLabelId}>Calcular</span>
+                    <div className="segmented" role="group" aria-labelledby={solveLabelId}>
                       <button
                         type="button"
                         className={solveFor === 'principal' ? 'active' : ''}
+                        aria-pressed={solveFor === 'principal'}
                         onClick={() => selectSolveFor('principal')}
                       >
-                        Quanto financiar
+                        Valor máximo do bem
                       </button>
                       <button
                         type="button"
                         className={solveFor === 'down' ? 'active' : ''}
+                        aria-pressed={solveFor === 'down'}
                         onClick={() => selectSolveFor('down')}
                       >
                         Entrada mínima
@@ -256,85 +228,52 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="field">
-                    <label htmlFor={maxPaymentId}>Parcela regular máxima</label>
-                    <div className="input-wrap">
-                      <span className="prefix">R$</span>
-                      <input
-                        id={maxPaymentId}
-                        className="has-prefix"
-                        value={maxPayment}
-                        onChange={moneyChange(setters.maxPayment)}
-                        inputMode="decimal"
-                      />
-                    </div>
-                    <p className="footnote">Pagamentos extras não entram neste limite.</p>
-                  </div>
+                  <MoneyField
+                    id={maxPaymentId}
+                    label="Parcela máxima que cabe no orçamento"
+                    value={maxPayment}
+                    onChange={setters.maxPayment}
+                    hint="Pagamentos extras não entram neste limite."
+                  />
 
                   <IncomeLimit onApply={value => setters.maxPayment(value)} />
                 </>
               )}
 
-              {showDown && (
-                <div className="field">
-                  <label htmlFor={downId}>Entrada</label>
-                  <div className="input-wrap">
-                    <span className="prefix">R$</span>
-                    <input id={downId} className="has-prefix" value={downPayment} onChange={moneyChange(setters.downPayment)} inputMode="decimal" />
-                  </div>
-                </div>
-              )}
-
-              {showSolvedDown && (
-                <div className="field">
-                  <label htmlFor={downId}>Entrada mínima calculada{mode === 'compare' ? ' (Price)' : ''}</label>
-                  <div className="input-wrap">
-                    <span className="prefix">R$</span>
-                    <input
-                      id={downId}
-                      className="has-prefix"
-                      value={number.format(inverseSolved.down)}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </div>
-                  {mode === 'compare' && compareResult?.sac?.solved === 'down' && (
-                    <p className="footnote" style={{ marginTop: 8 }}>
-                      SAC: {number.format(compareResult.sac.down)}
-                    </p>
-                  )}
-                </div>
+              {showProperty && (
+                <MoneyField id={propertyId} label="Valor do bem" value={propertyValue} onChange={setters.propertyValue} />
               )}
 
               {showSolvedProperty && (
-                <div className="field">
-                  <label htmlFor={propertyId}>Valor total do bem calculado{mode === 'compare' ? ' (Price)' : ''}</label>
-                  <div className="input-wrap">
-                    <span className="prefix">R$</span>
-                    <input
-                      id={propertyId}
-                      className="has-prefix"
-                      value={number.format(inverseSolved.property)}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </div>
-                  {mode === 'compare' && compareResult?.sac?.solved === 'principal' && (
-                    <p className="footnote" style={{ marginTop: 8 }}>
-                      SAC: total {number.format(compareResult.sac.property)}
-                    </p>
-                  )}
-                </div>
+                <MoneyField
+                  id={propertyId}
+                  label={`Valor máximo do bem${mode === 'compare' ? ' (Price)' : ''}`}
+                  value={inverseSolved.property}
+                  readOnly
+                  hint={mode === 'compare' && compareResult?.sac?.solved === 'principal'
+                    ? `SAC: R$ ${number.format(compareResult.sac.property)}`
+                    : 'Calculado a partir da parcela máxima.'}
+                />
+              )}
+
+              {showDown && (
+                <MoneyField id={downId} label="Entrada" value={downPayment} onChange={setters.downPayment} hint={downHint} />
+              )}
+
+              {showSolvedDown && (
+                <MoneyField
+                  id={downId}
+                  label={`Entrada mínima${mode === 'compare' ? ' (Price)' : ''}`}
+                  value={inverseSolved.down}
+                  readOnly
+                  hint={mode === 'compare' && compareResult?.sac?.solved === 'down'
+                    ? `SAC: R$ ${number.format(compareResult.sac.down)}`
+                    : 'Calculada a partir da parcela máxima.'}
+                />
               )}
 
               <div className="field-row">
-                <div className="field">
-                  <label htmlFor={monthsId}>Prazo</label>
-                  <div className="input-wrap">
-                    <input id={monthsId} type="number" value={months} min={1} max={600} className="has-suffix" onChange={e => setters.months(e.target.value)} />
-                    <span className="suffix">meses</span>
-                  </div>
-                </div>
+                <TermField id={monthsId} value={months} onChange={setters.months} />
                 <InterestField
                   id={interestId}
                   interest={interest}
@@ -347,6 +286,21 @@ export default function App() {
                 />
               </div>
 
+              {isSimple && (
+                <div className="field">
+                  <span className="field-label" id={systemLabelId}>Formato das parcelas</span>
+                  <div className="segmented" role="group" aria-labelledby={systemLabelId}>
+                    <button type="button" className={mode === 'price' ? 'active' : ''} aria-pressed={mode === 'price'} onClick={() => selectMode('price')}>
+                      Fixas (Price)
+                    </button>
+                    <button type="button" className={mode === 'growing' ? 'active' : ''} aria-pressed={mode === 'growing'} onClick={() => selectMode('growing')}>
+                      Curva livre
+                    </button>
+                  </div>
+                  <p className="field-hint">{MODE_HINTS[mode]}</p>
+                </div>
+              )}
+
               {mode === 'growing' && (
                 <div className="conditional visible">
                   <CurveEditor
@@ -355,27 +309,54 @@ export default function App() {
                     onChange={onCurveChange}
                     onPreset={onPreset}
                   />
-                  <div className="footnote">A altura representa o peso relativo de cada parcela. O sistema converte o desenho em valores reais e ajusta o fluxo para liquidar todo o saldo.</div>
+                  <p className="field-hint">A altura representa o peso relativo de cada parcela. O sistema converte o desenho em valores reais e ajusta o fluxo para liquidar todo o saldo.</p>
                 </div>
               )}
 
-              <ExtrasEditor
-                enabled={balloonEnabled}
-                extras={balloons}
-                extraEffect={extraEffect}
-                onToggle={toggleBalloons}
-                onEffectChange={setters.extraEffect}
-                onAdd={addBalloon}
-                onPatch={patchBalloon}
-                onRemove={removeBalloon}
-              />
+              <AdvancedOptions activeCount={advancedCount} summary={advancedSummary}>
+                {mode === 'price' && (
+                  <SacreOptions
+                    enabled={sacre}
+                    disabled={isInverse}
+                    onToggle={setters.sacre}
+                    trValue={trRate}
+                    onTrChange={setters.trRate}
+                  />
+                )}
 
-              <CostsEditor
-                values={costInputs}
-                onChange={patchCosts}
-              />
+                <ExtrasEditor
+                  enabled={balloonEnabled}
+                  extras={balloons}
+                  extraEffect={extraEffect}
+                  onToggle={toggleBalloons}
+                  onEffectChange={setters.extraEffect}
+                  onAdd={addBalloon}
+                  onPatch={patchBalloon}
+                  onRemove={removeBalloon}
+                />
+
+                <CostsEditor
+                  values={costInputs}
+                  onChange={patchCosts}
+                />
+              </AdvancedOptions>
             </>
           )}
+
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className="form-actions">
+            <button className="calculate" type="button" onClick={() => runSimulate()}>
+              {isInverse ? (solving ? 'Calculando…' : 'Calcular limite') : 'Calcular'}
+            </button>
+            <button className="share-link" type="button" onClick={onCopyLink}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+                <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+              </svg>
+              {shareCopied ? 'Link copiado!' : 'Copiar link'}
+            </button>
+          </div>
+          <p className="footnote">Os resultados se atualizam enquanto você digita. Simulação estimativa: tarifas, seguros, correção monetária e impostos só entram se você informar.</p>
 
           <ScenariosPanel
             items={saved}
@@ -387,15 +368,6 @@ export default function App() {
             onImport={onImportScenarios}
             onCompare={onCompareScenarios}
           />
-
-          {formError && <p className="form-error" role="alert">{formError}</p>}
-          <button className="calculate" type="button" onClick={() => runSimulate()}>
-            {isInverse ? (solving ? 'Calculando…' : 'Calcular limite') : 'Calcular financiamento'}
-          </button>
-          <button className="share-link" type="button" onClick={onCopyLink}>
-            {shareCopied ? 'Link copiado!' : 'Copiar link'}
-          </button>
-          <p className="footnote">Simulação estimativa. Tarifas, seguros, correção monetária e impostos não estão incluídos. O link na barra de endereço carrega esta simulação.</p>
         </aside>
 
         <div className={`results${solving ? ' is-solving' : ''}`} aria-busy={solving}>
