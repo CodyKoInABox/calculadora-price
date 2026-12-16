@@ -12,7 +12,7 @@ function cetNote(cost) {
   return `Contratada: ${contract} · +${spread} p.p. por seguros e taxas`
 }
 
-export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+export default function ResultsPanel({ result, mode, sacre = false, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
   const scheme = useColorScheme()
   const summaryTitleId = useId()
@@ -168,7 +168,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   const termLabel = termReduced
     ? `${result.effectiveMonths} meses (era ${result.months})`
     : `${result.months} meses`
-  const systemLabel = mode === 'growing' ? 'curva livre' : mode === 'sac' ? 'SAC' : result.totalCorrection > 0 ? 'SACRE' : 'Tabela Price'
+  const corrected = result.totalCorrection > 0
+  const systemLabel = mode === 'growing' ? 'curva livre' : mode === 'sac' ? (corrected ? 'SAC + correção' : 'SAC') : corrected ? (sacre ? 'SACRE' : 'Price + correção') : 'Tabela Price'
   const paymentValue = paymentVaries
     ? `${brl.format(firstPayment)} → ${brl.format(lastPayment)}`
     : brl.format(firstPayment)
@@ -216,7 +217,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   details.push({ label: 'Prazo', value: termLabel })
   if (result.totalBalloon > 0) details.push({ label: 'Pagamentos extras', value: brl.format(result.totalBalloon) })
   if (result.cost && result.cost.totalCost > 0) details.push({ label: 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
-  if (result.totalCorrection > 0) details.push({ label: 'Correção TR acumulada', value: brl.format(result.totalCorrection) })
+  if (result.totalCorrection > 0) details.push({ label: 'Correção monetária acumulada', value: brl.format(result.totalCorrection) })
 
   const showSummary = () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -327,7 +328,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
                 <th scope="col">Amortização</th>
                 <th scope="col">Extra</th>
                 <th scope="col">Desembolso total</th>
-                {result.totalCorrection > 0 && <th scope="col">Correção TR</th>}
+                {result.totalCorrection > 0 && <th scope="col">Correção</th>}
                 <th scope="col">Saldo</th>
               </tr>
             </thead>

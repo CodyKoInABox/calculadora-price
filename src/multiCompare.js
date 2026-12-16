@@ -4,6 +4,7 @@ import { DEFAULT_DOWN, DEFAULT_INTEREST, DEFAULT_MONTHS, DEFAULT_PROPERTY } from
 import { number } from './format'
 import { parseTrInput } from './engine/sacre'
 import { decodeState } from './urlState'
+import { indexMonthlyRate } from './components/CorrectionOptions'
 
 export const MAX_COMPARE = 4
 
@@ -36,7 +37,8 @@ export function runSavedScenario(query) {
   const sourceMode = decoded.mode ?? 'price'
   let mode = sourceMode === 'growing' || sourceMode === 'sac' ? sourceMode : 'price'
   if (mode === 'price' && sourceMode === 'price' && decoded.sacre) mode = 'sacre'
-  const correctionRate = mode === 'sacre' ? parseTrInput(decoded.trRate) : 0
+  const indexRate = (mode === 'price' || mode === 'sac') && decoded.advanced?.indexOn ? indexMonthlyRate(decoded.advanced.indexRate) : 0
+  const correctionRate = mode === 'sacre' ? parseTrInput(decoded.trRate) : indexRate
 
   const result = simulateFinancing({
     property: parseMoney(decoded.propertyValue ?? number.format(DEFAULT_PROPERTY)),

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { parseMoney, simulateFinancing, monthlyToAnnual } from '../engine/math'
 import { computeCost, parseCostInputs } from '../engine/costs'
 import { parseTrInput } from '../engine/sacre'
+import { indexMonthlyRate } from '../components/CorrectionOptions'
 import { solveInBackground } from '../solverClient'
 import { prepareScheduleInputs, runScenario, toMonthlyRate } from '../appState'
 
@@ -14,7 +15,7 @@ export function useSimulation(scenario, dispatch) {
   const {
     mode, curveControls, balloons, balloonEnabled, extraEffect, months, propertyValue,
     downPayment, interest, ratePeriod, scenarioA, scenarioB, direction, solveFor,
-    maxPayment, costInputs, sacre, trRate
+    maxPayment, costInputs, sacre, trRate, advanced
   } = scenario
   const [result, setResult] = useState(null)
   const [compareResult, setCompareResult] = useState(null)
@@ -42,7 +43,12 @@ export function useSimulation(scenario, dispatch) {
     // SACRE is a Price variant for direct calculation only (inverse and compare stay on Price/SAC)
     const sacreOn = (overrides.sacre ?? sacre) && nextMode === 'price' && !useInverse
     const engineMode = sacreOn ? 'sacre' : nextMode
-    const correctionRate = sacreOn ? parseTrInput(overrides.trRate ?? trRate) : 0
+    const nextAdvanced = overrides.advanced ?? advanced
+    // Correção monetária (TR/IPCA) na Price e no SAC, inclusive em Price × SAC e no cálculo inverso
+    const indexRate = !sacreOn && nextAdvanced?.indexOn && ['price', 'sac', 'compare'].includes(nextMode)
+      ? indexMonthlyRate(nextAdvanced.indexRate)
+      : 0
+    const correctionRate = sacreOn ? parseTrInput(overrides.trRate ?? trRate) : indexRate
     const costs = parseCostInputs(overrides.costInputs ?? costInputs)
     const withCost = (out, rateValue) => {
       if (out.error) return out
@@ -118,7 +124,8 @@ export function useSimulation(scenario, dispatch) {
         rate,
         balloons: balloonMap,
         extraEffect: nextEffect,
-        curveControls: nextControls
+        curveControls: nextControls,
+        correctionRate
       }
       let priceOut
       let sacOut
@@ -164,7 +171,8 @@ export function useSimulation(scenario, dispatch) {
           extraEffect: nextEffect,
           curveControls: nextControls,
           targetPayment,
-          solveFor: nextSolveFor
+          solveFor: nextSolveFor,
+          correctionRate
         }
       }])
       if (!outs) return
@@ -191,7 +199,7 @@ export function useSimulation(scenario, dispatch) {
     setResult(withCost(out, rate))
     setCompareResult(null)
     setAbResult(null)
-  }, [mode, curveControls, balloons, balloonEnabled, extraEffect, months, propertyValue, downPayment, interest, ratePeriod, scenarioA, scenarioB, direction, solveFor, maxPayment, costInputs, sacre, trRate, dispatch])
+  }, [mode, curveControls, balloons, balloonEnabled, extraEffect, months, propertyValue, downPayment, interest, ratePeriod, scenarioA, scenarioB, direction, solveFor, maxPayment, costInputs, sacre, trRate, advanced, dispatch])
 
   return { result, compareResult, abResult, solving, formError, runSimulate }
 }
