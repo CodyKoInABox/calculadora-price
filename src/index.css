@@ -1375,6 +1375,7 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
   color: var(--color-primary);
   overflow-wrap: anywhere;
 }
+.summary-hero-breakdown { display: block; margin-top: 4px; font-size: var(--text-xs); color: var(--color-muted); }
 .summary-hero-sub { font-size: var(--text-sm); color: var(--color-muted); }
 .summary .status { display: inline-flex; gap: 6px; align-items: center; }
 

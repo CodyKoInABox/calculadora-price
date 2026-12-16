@@ -4,12 +4,21 @@ import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
+import { installmentAt, totalOutlay } from '../installment'
 
 function cetNote(cost) {
   const contract = percentAa(cost.contractAnnual)
   if (cost.totalCost <= 0) return `Sem seguros ou taxas. Contratada: ${contract}`
   const spread = number.format((cost.cetAnnual - cost.contractAnnual) * 100)
   return `Contratada: ${contract} · +${spread} p.p. por seguros e taxas`
+}
+
+function chargesBreakdown(item) {
+  const parts = [`Prestação ${brl.format(item.base)}`]
+  if (item.mip > 0) parts.push(`seguro MIP ${brl.format(item.mip)}`)
+  if (item.dfi > 0) parts.push(`seguro DFI ${brl.format(item.dfi)}`)
+  if (item.admin > 0) parts.push(`taxa de adm. ${brl.format(item.admin)}`)
+  return `${parts.join(' + ')} (1º mês)`
 }
 
 export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
@@ -159,11 +168,16 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
     )
   }
 
-  const totalPaid = result.down + result.totalRegular + result.totalBalloon
+  const totalPaid = totalOutlay(result)
+  const hasCostTotal = (result.cost?.totalCost || 0) > 0
   const termReduced = result.extraEffect === 'term' && result.effectiveMonths < result.months
   const floorMonths = result.schedule.filter(row => row.interestFloorApplied).length
-  const firstPayment = result.schedule[0]?.payment || 0
-  const lastPayment = result.schedule[result.schedule.length - 1]?.payment || 0
+  // Parcela que a pessoa paga de fato: prestação + seguros (MIP/DFI) + taxa de administração.
+  const firstInstallment = installmentAt(result, 0)
+  const lastInstallment = installmentAt(result, result.schedule.length - 1)
+  const firstPayment = firstInstallment?.total || 0
+  const lastPayment = lastInstallment?.total || 0
+  const hasCharges = (firstInstallment?.charges || 0) > 0 || (lastInstallment?.charges || 0) > 0
   const paymentVaries = mode === 'growing' || result.totalCorrection > 0 || Math.abs(firstPayment - lastPayment) >= 0.05
   const termLabel = termReduced
     ? `${result.effectiveMonths} meses (era ${result.months})`
@@ -193,13 +207,14 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
       value: brl.format(firstPayment),
       sub: paymentVaries
         ? `Última: ${brl.format(lastPayment)} · ${termLabel} · ${systemLabel}`
-        : `${termLabel} · ${systemLabel}`
+        : `${termLabel} · ${systemLabel}`,
+      breakdown: hasCharges ? chargesBreakdown(firstInstallment) : null
     }
   }
 
   const stats = []
   if (result.solved) stats.push({ label: 'Parcela', value: paymentValue })
-  stats.push({ label: 'Total pago', value: brl.format(totalPaid), note: 'Entrada + parcelas + extras' })
+  stats.push({ label: 'Total pago', value: brl.format(totalPaid), note: hasCostTotal ? 'Entrada + parcelas + extras + seguros e taxas' : 'Entrada + parcelas + extras' })
   stats.push({
     label: 'Juros totais',
     value: brl.format(result.totalInterest),
@@ -238,6 +253,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
             <span className="summary-hero-label">{hero.label}</span>
             <strong className="summary-hero-value">{hero.value}</strong>
             <span className="summary-hero-sub">{hero.sub}</span>
+            {hero.breakdown && <span className="summary-hero-breakdown">{hero.breakdown}</span>}
           </div>
           <div className="status" role="status"><span aria-hidden="true">✓</span> Saldo liquidado</div>
         </div>
