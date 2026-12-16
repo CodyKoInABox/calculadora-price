@@ -200,6 +200,21 @@ export function useSimulation(scenario, dispatch) {
         extraEffect: nextEffect,
         curveControls: nextControls
       }, chargeOptions)
+      // Mesmo cenário sem extras, para "Amortizar ou investir?"
+      if (!out.error && balloonMap.size > 0) {
+        const noExtras = simulateWithCharges({
+          property,
+          down,
+          months: nextMonths,
+          rate,
+          mode: engineMode,
+          correctionRate,
+          balloons: new Map(),
+          extraEffect: nextEffect,
+          curveControls: nextControls
+        }, chargeOptions)
+        if (!noExtras.error) out = { ...out, noExtras: { schedule: noExtras.schedule, totalInterest: noExtras.totalInterest } }
+      }
     }
 
     if (out.error) {
