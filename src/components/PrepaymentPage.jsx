@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import PageHead from './PageHead'
 import FinancingFields from './FinancingFields'
 import { SiteFooter } from './SiteMeta'
 import { brl, formatMoneyInput } from '../format'
@@ -70,10 +71,7 @@ export default function PrepaymentPage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Antecipação de parcelas</h1>
-        <p className="page-lead">Antecipe parcelas ou amortize o saldo devedor em uma data. Veja os juros economizados, o novo saldo e a nova tabela.</p>
-      </header>
+      <PageHead />
 
       <section className="workspace">
         <aside className="panel form-panel">

@@ -1,4 +1,5 @@
 import { useEffect, useId, useReducer } from 'react'
+import PageHead from './components/PageHead'
 import { exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
@@ -31,7 +32,7 @@ import { useUrlStateSync } from './hooks/useUrlStateSync'
 import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 import { loadExportPdf } from './exportPdfLoader'
-import { BRAND_NAME, BRAND_TAGLINE } from './brand'
+import { BRAND_NAME } from './brand'
 
 const DIRECTION_HINTS = {
   forward: 'Informe o valor, a entrada, o prazo e os juros.',
@@ -118,10 +119,7 @@ export default function App() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Simulador de financiamento</h1>
-        <p className="page-lead">{BRAND_TAGLINE} Grátis, direto no navegador, sem cadastro.</p>
-      </header>
+      <PageHead />
 
       <ModeTabs mode={mode} onSelect={selectMode} />
 

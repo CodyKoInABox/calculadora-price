@@ -1,3 +1,5 @@
+import { viewFromHash, viewPath } from './navigation'
+
 /**
  * Estado das páginas de ferramentas na URL (?chave=valor#pagina), para links compartilháveis.
  * Cada página usa chaves próprias, diferentes das do simulador (pv, dp, n, i…).
@@ -26,10 +28,8 @@ export function replacePageQuery(params) {
   }
 }
 
-/** Abre outra página (hash) com uma query, avisando o Shell pelo evento popstate. */
+/** Abre outra tela (pelo hash antigo, ex.: '#antecipacao'; '' = simulador) com uma query. */
 export function openPage(hash, params) {
   const query = params ? params.toString() : ''
-  window.history.pushState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${hash}`)
-  window.dispatchEvent(new PopStateEvent('popstate'))
-  window.scrollTo({ top: 0 })
+  window.location.assign(`${viewPath(viewFromHash(hash))}${query ? `?${query}` : ''}`)
 }

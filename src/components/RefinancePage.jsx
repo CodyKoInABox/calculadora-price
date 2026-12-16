@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import PageHead from './PageHead'
 import InterestField from './InterestField'
 import MoneyField from './MoneyField'
 import TermField from './TermField'
@@ -56,10 +57,7 @@ export default function RefinancePage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Portabilidade ou refinanciamento</h1>
-        <p className="page-lead">Recebeu uma proposta para levar o saldo devedor a outro banco ou renegociar a taxa? Compare a parcela, o total que ainda falta pagar e em quantos meses os custos da troca se pagam.</p>
-      </header>
+      <PageHead />
 
       <section className="workspace">
         <aside className="panel form-panel" aria-label="Dados da portabilidade">

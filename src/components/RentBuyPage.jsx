@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import PageHead from './PageHead'
 import InterestField from './InterestField'
 import MoneyField from './MoneyField'
 import TermField from './TermField'
@@ -54,10 +55,7 @@ export default function RentBuyPage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Alugar ou comprar?</h1>
-        <p className="page-lead">Compare o patrimônio de quem compra financiado com o de quem aluga e investe a diferença, com as mesmas premissas e o mesmo dinheiro nos dois casos.</p>
-      </header>
+      <PageHead />
 
       <section className="workspace">
         <aside className="panel form-panel" aria-label="Dados de alugar ou comprar">
