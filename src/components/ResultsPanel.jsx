@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react'
-import Chart from '../charts'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -12,18 +13,25 @@ function cetNote(cost) {
 }
 
 export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+  const ChartLib = useChartLib()
+  const scheme = useColorScheme()
+  const summaryTitleId = useId()
   const paymentRef = useRef(null)
   const breakdownRef = useRef(null)
   const paymentChartRef = useRef(null)
   const breakdownChartRef = useRef(null)
+  const summaryRef = useRef(null)
+  const [summaryBelow, setSummaryBelow] = useState(false)
   const getPaymentChart = useCallback(() => paymentChartRef.current, [])
   const paymentExpand = useChartExpand(getPaymentChart)
 
   useEffect(() => {
     if (!result || result.error) return
+    if (!ChartLib) return
+    const t = applyChartDefaults(ChartLib)
 
     if (paymentChartRef.current) paymentChartRef.current.destroy()
-    paymentChartRef.current = new Chart(paymentRef.current, {
+    paymentChartRef.current = new ChartLib(paymentRef.current, {
       type: 'line',
       data: {
         labels: result.schedule.map(r => `M${r.month}`),
@@ -31,8 +39,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Parcela regular',
             data: result.schedule.map(r => r.payment),
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.10)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.1),
             fill: true,
             tension: .32,
             pointRadius: 0,
@@ -42,8 +50,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Pagamento extra',
             data: result.schedule.map(r => r.balloon),
-            borderColor: '#c38320',
-            backgroundColor: 'rgba(195,131,32,.12)',
+            borderColor: t.extra,
+            backgroundColor: withAlpha(t.extra, 0.12),
             fill: false,
             tension: 0,
             pointRadius: 2,
@@ -53,7 +61,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Desembolso total',
             data: result.schedule.map(monthCashOut),
-            borderColor: '#0f8a65',
+            borderColor: t.total,
             backgroundColor: 'transparent',
             fill: false,
             tension: .32,
@@ -65,7 +73,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Saldo devedor',
             data: result.schedule.map(r => r.balance),
-            borderColor: '#a7a9b9',
+            borderColor: t.balance,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -87,7 +95,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
           y: {
             position: 'left',
-            grid: { color: '#eff0f5' },
+            grid: { color: t.grid },
             ticks: { callback: v => 'R$ ' + Math.round(v / 1000) + 'k', font: { size: 10 } }
           },
           y1: {
@@ -100,13 +108,13 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
     })
 
     if (breakdownChartRef.current) breakdownChartRef.current.destroy()
-    breakdownChartRef.current = new Chart(breakdownRef.current, {
+    breakdownChartRef.current = new ChartLib(breakdownRef.current, {
       type: 'doughnut',
       data: {
         labels: ['Principal', 'Juros', 'Entrada'],
         datasets: [{
           data: [result.principal, result.totalInterest, result.down],
-          backgroundColor: ['#524fa0', '#8b85ff', '#d9d8f6'],
+          backgroundColor: [t.primary, t.extra, t.primarySoft],
           borderWidth: 0,
           hoverOffset: 4
         }]
@@ -128,7 +136,18 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
       paymentChartRef.current = null
       breakdownChartRef.current = null
     }
-  }, [result])
+  }, [result, ChartLib, scheme])
+
+  const hasResult = Boolean(result && !result.error)
+  useEffect(() => {
+    const el = summaryRef.current
+    if (!hasResult || !el || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      setSummaryBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasResult])
 
   if (!result || result.error) {
     return (
@@ -143,93 +162,106 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   const totalPaid = result.down + result.totalRegular + result.totalBalloon
   const termReduced = result.extraEffect === 'term' && result.effectiveMonths < result.months
   const floorMonths = result.schedule.filter(row => row.interestFloorApplied).length
-  let inverseNote = null
+  const firstPayment = result.schedule[0]?.payment || 0
+  const lastPayment = result.schedule[result.schedule.length - 1]?.payment || 0
+  const paymentVaries = mode === 'growing' || result.totalCorrection > 0 || Math.abs(firstPayment - lastPayment) >= 0.05
+  const termLabel = termReduced
+    ? `${result.effectiveMonths} meses (era ${result.months})`
+    : `${result.months} meses`
+  const systemLabel = mode === 'growing' ? 'curva livre' : result.totalCorrection > 0 ? 'SACRE' : 'Tabela Price'
+  const paymentValue = paymentVaries
+    ? `${brl.format(firstPayment)} → ${brl.format(lastPayment)}`
+    : brl.format(firstPayment)
+  const interestShare = result.principal > 0 ? number.format((result.totalInterest / result.principal) * 100) : null
+
+  let hero
   if (result.solved === 'principal') {
-    inverseNote = `Ajustado para parcela regular máx. ≤ ${brl.format(result.targetPayment)} (quanto financiar).`
+    hero = {
+      label: 'Você pode comprar um bem de até',
+      value: brl.format(result.property),
+      sub: `Com parcela regular de até ${brl.format(result.targetPayment)} em ${termLabel}`
+    }
   } else if (result.solved === 'down') {
-    inverseNote = `Ajustado para parcela regular máx. ≤ ${brl.format(result.targetPayment)} (entrada mínima).`
+    hero = {
+      label: 'Entrada mínima',
+      value: brl.format(result.down),
+      sub: `Para parcela regular de até ${brl.format(result.targetPayment)} em ${termLabel}`
+    }
+  } else {
+    hero = {
+      label: paymentVaries ? 'Primeira parcela' : 'Parcela mensal',
+      value: brl.format(firstPayment),
+      sub: paymentVaries
+        ? `Última: ${brl.format(lastPayment)} · ${termLabel} · ${systemLabel}`
+        : `${termLabel} · ${systemLabel}`
+    }
   }
+
+  const stats = []
+  if (result.solved) stats.push({ label: 'Parcela', value: paymentValue })
+  stats.push({ label: 'Total pago', value: brl.format(totalPaid), note: 'Entrada + parcelas + extras' })
+  stats.push({
+    label: 'Juros totais',
+    value: brl.format(result.totalInterest),
+    note: interestShare ? `${interestShare}% do valor financiado` : undefined
+  })
+  if (result.cost && Number.isFinite(result.cost.cetAnnual)) {
+    stats.push({ label: 'CET', value: percentAa(result.cost.cetAnnual), note: cetNote(result.cost), accent: true })
+  }
+
+  const details = [
+    { label: 'Valor financiado', value: brl.format(result.principal) },
+    { label: result.solved === 'down' ? 'Entrada mínima' : 'Entrada', value: brl.format(result.down) }
+  ]
+  if (result.solved === 'principal') details.push({ label: 'Valor do bem', value: brl.format(result.property) })
+  if (!result.solved && paymentVaries) details.push({ label: 'Última parcela', value: brl.format(lastPayment) })
+  details.push({ label: 'Prazo', value: termLabel })
+  if (result.totalBalloon > 0) details.push({ label: 'Pagamentos extras', value: brl.format(result.totalBalloon) })
+  if (result.cost && result.cost.totalCost > 0) details.push({ label: 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
+  if (result.totalCorrection > 0) details.push({ label: 'Correção TR acumulada', value: brl.format(result.totalCorrection) })
+
+  const showSummary = () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
     <>
-      <section className="panel summary">
-        <div className="summary-top">
-          <div>
-            <h2 className="panel-title">Resumo da simulação</h2>
-            <p className="panel-subtitle tight">
-              {inverseNote || 'Visão geral do fluxo de pagamento.'}
-            </p>
+      {summaryBelow && (
+        <div className="result-peek">
+          <div className="result-peek-text">
+            <span>{hero.label}</span>
+            <strong>{hero.value}</strong>
           </div>
-          <div className="status">Saldo liquidado</div>
+          <button type="button" className="calculate result-peek-btn" onClick={showSummary}>Ver resultado</button>
         </div>
-        <div className="cards">
-          {result.solved === 'down' && (
-            <div className="metric">
-              <span>Entrada mínima</span>
-              <strong>{brl.format(result.down)}</strong>
-              <small>Para parcela regular ≤ {brl.format(result.targetPayment)}</small>
-            </div>
-          )}
-          {result.solved === 'principal' && (
-            <div className="metric">
-              <span>Valor total</span>
-              <strong>{brl.format(result.property)}</strong>
-              <small>Entrada {brl.format(result.down)} + financiado</small>
-            </div>
-          )}
-          <div className="metric">
-            <span>Valor financiado</span>
-            <strong>{brl.format(result.principal)}</strong>
-            <small>{result.solved === 'down' ? 'Valor − entrada mínima' : 'Após entrada'}</small>
+      )}
+      <section ref={summaryRef} className="panel summary" aria-labelledby={summaryTitleId}>
+        <h2 id={summaryTitleId} className="sr-only">Resumo da simulação</h2>
+        <div className="summary-hero">
+          <div className="summary-hero-main">
+            <span className="summary-hero-label">{hero.label}</span>
+            <strong className="summary-hero-value">{hero.value}</strong>
+            <span className="summary-hero-sub">{hero.sub}</span>
           </div>
-          <div className="metric">
-            <span>Primeira parcela regular</span>
-            <strong>{brl.format(result.schedule[0]?.payment || 0)}</strong>
-            <small>{mode === 'growing' ? 'Parcela inicial ajustada' : result.totalCorrection > 0 ? 'SACRE: reajusta a cada 12 meses' : 'Parcela mensal Price'}</small>
-          </div>
-          <div className="metric">
-            <span>Última parcela regular</span>
-            <strong>{brl.format(result.schedule[result.schedule.length - 1]?.payment || 0)}</strong>
-            <small>Sem considerar pagamento extra</small>
-          </div>
-          <div className="metric">
-            <span>{termReduced ? 'Prazo efetivo' : 'Total pago'}</span>
-            <strong>
-              {termReduced
-                ? `${result.months} → ${result.effectiveMonths} meses`
-                : brl.format(totalPaid)}
-            </strong>
-            <small>{termReduced ? 'Contratado → liquidado' : 'Entrada + parcelas regulares + extras'}</small>
-          </div>
-          {termReduced && (
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(totalPaid)}</strong>
-              <small>Entrada + parcelas regulares + extras</small>
-            </div>
-          )}
-          {result.cost && Number.isFinite(result.cost.cetAnnual) && (
-            <div className="metric metric-cet">
-              <span>CET (custo efetivo total)</span>
-              <strong>{percentAa(result.cost.cetAnnual)}</strong>
-              <small>{cetNote(result.cost)}</small>
-            </div>
-          )}
-          {result.cost && result.cost.totalCost > 0 && (
-            <div className="metric">
-              <span>Seguros e taxas</span>
-              <strong>{brl.format(result.cost.totalCost)}</strong>
-              <small>Iniciais, MIP, DFI e administração</small>
-            </div>
-          )}
-          {result.totalCorrection > 0 && (
-            <div className="metric">
-              <span>Correção TR acumulada</span>
-              <strong>{brl.format(result.totalCorrection)}</strong>
-              <small>Incorporada ao saldo mês a mês</small>
-            </div>
-          )}
+          <div className="status" role="status"><span aria-hidden="true">✓</span> Saldo liquidado</div>
         </div>
+
+        <div className="stat-grid">
+          {stats.map(stat => (
+            <div key={stat.label} className={`stat${stat.accent ? ' stat-accent' : ''}`}>
+              <span className="stat-label">{stat.label}</span>
+              <strong className="stat-value">{stat.value}</strong>
+              {stat.note && <small className="stat-note">{stat.note}</small>}
+            </div>
+          ))}
+        </div>
+
+        <dl className="summary-details">
+          {details.map(item => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
         {result.curveFloorApplied && (
           <div className="curve-warning" role="status">
             <strong>Curva ajustada pelo piso de juros</strong>
@@ -254,7 +286,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           <div className="chart-card-head">
             <div>
               <h2 id={paymentExpand.titleId} className="panel-title">Evolução dos desembolsos</h2>
-              <p className="panel-subtitle tight">Parcela regular, extra, total mensal e saldo devedor.</p>
+              <p className="panel-subtitle tight">Parcela, extras e total do mês (eixo da esquerda) e saldo devedor (direita).</p>
             </div>
             <ChartExpandButton onClick={paymentExpand.toggle} expanded={paymentExpand.expanded} />
           </div>
@@ -264,12 +296,12 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
         </section>
         <section className="panel breakdown">
           <h2 className="panel-title">Composição do pagamento</h2>
-          <p className="panel-subtitle">Composição do valor total pago.</p>
+          <p className="panel-subtitle">Para onde vai o dinheiro que você paga.</p>
           <div className="donut-wrap"><canvas ref={breakdownRef} /></div>
           <div className="legend">
-            <div className="legend-line"><span>Principal financiado</span><strong>{brl.format(result.principal)}</strong></div>
-            <div className="legend-line"><span>Juros</span><strong>{brl.format(result.totalInterest)}</strong></div>
-            <div className="legend-line"><span>Entrada</span><strong>{brl.format(result.down)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-principal" aria-hidden="true" />Principal financiado</span><strong>{brl.format(result.principal)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-interest" aria-hidden="true" />Juros</span><strong>{brl.format(result.totalInterest)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-down" aria-hidden="true" />Entrada</span><strong>{brl.format(result.down)}</strong></div>
           </div>
         </section>
       </div>
@@ -288,16 +320,17 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
         </div>
         <div className="table-scroll">
           <table>
+            <caption className="sr-only">Tabela de amortização mês a mês</caption>
             <thead>
               <tr>
-                <th>Mês</th>
-                <th>Parcela regular</th>
-                <th>Juros</th>
-                <th>Amortização</th>
-                <th>Extra</th>
-                <th>Desembolso total</th>
-                {result.totalCorrection > 0 && <th>Correção TR</th>}
-                <th>Saldo</th>
+                <th scope="col">Mês</th>
+                <th scope="col">Parcela regular</th>
+                <th scope="col">Juros</th>
+                <th scope="col">Amortização</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Desembolso total</th>
+                {result.totalCorrection > 0 && <th scope="col">Correção TR</th>}
+                <th scope="col">Saldo</th>
               </tr>
             </thead>
             <tbody>
@@ -309,12 +342,12 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
                     row.interestFloorApplied ? 'interest-floor-row' : ''
                   ].filter(Boolean).join(' ') || undefined}
                 >
-                  <td>
+                  <th scope="row">
                     {row.month}
                     {row.balloon > 0 && <span className="badge-balloon">EXTRA</span>}
                     {row.interestFloorApplied && <span className="badge-floor">PISO DE JUROS</span>}
                     <span className="month-cal">{formatInstallmentMonth(startMonth, row.month)}</span>
-                  </td>
+                  </th>
                   <td>{brl.format(row.payment)}</td>
                   <td>{brl.format(row.interest)}</td>
                   <td>{brl.format(row.amortization)}</td>

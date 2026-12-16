@@ -17,6 +17,7 @@ export default function SacreOptions({ enabled, disabled, onToggle, trValue, onT
         <label className="switch">
           <input
             type="checkbox"
+            aria-label="SACRE"
             checked={enabled}
             disabled={disabled}
             onChange={e => onToggle(e.target.checked)}

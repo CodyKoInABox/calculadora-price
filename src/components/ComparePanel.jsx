@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react'
-import Chart from '../charts'
-import { brl, formatInstallmentMonth, monthCashOut, percentAa } from '../format'
+import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
+import { brl, formatInstallmentMonth, monthCashOut } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
+import CompareMetricsTable from './CompareMetricsTable'
 import StartMonthPicker from './StartMonthPicker.jsx'
 
 function totalPaid(result) {
   return result.down + result.totalRegular + result.totalBalloon
+}
+
+function effectiveMonths(result) {
+  return result.extraEffect === 'term' && result.effectiveMonths < result.months ? result.effectiveMonths : result.months
 }
 
 function prazoLabel(result) {
@@ -16,6 +22,8 @@ function prazoLabel(result) {
 }
 
 export default function ComparePanel({ price, sac, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+  const ChartLib = useChartLib()
+  const scheme = useColorScheme()
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const getChart = useCallback(() => chartInstance.current, [])
@@ -23,9 +31,12 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
 
   useEffect(() => {
     if (!price?.schedule || !sac?.schedule) return
+    if (!ChartLib) return
+    const t = applyChartDefaults(ChartLib)
 
     if (chartInstance.current) chartInstance.current.destroy()
     const len = Math.max(price.schedule.length, sac.schedule.length)
+
     const labels = Array.from({ length: len }, (_, i) => `M${i + 1}`)
     const series = (schedule, pick) =>
       Array.from({ length: len }, (_, i) => {
@@ -33,7 +44,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         return row ? pick(row) : null
       })
 
-    chartInstance.current = new Chart(chartRef.current, {
+    chartInstance.current = new ChartLib(chartRef.current, {
       type: 'line',
       data: {
         labels,
@@ -41,8 +52,8 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Desembolso total Price',
             data: series(price.schedule, monthCashOut),
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.08)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -53,8 +64,8 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Desembolso total SAC',
             data: series(sac.schedule, monthCashOut),
-            borderColor: '#0f8a65',
-            backgroundColor: 'rgba(15,138,101,.08)',
+            borderColor: t.b,
+            backgroundColor: withAlpha(t.b, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -65,7 +76,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Saldo Price',
             data: series(price.schedule, r => r.balance),
-            borderColor: '#a7a9b9',
+            borderColor: t.balance,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -77,7 +88,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Saldo SAC',
             data: series(sac.schedule, r => r.balance),
-            borderColor: '#7bc4a8',
+            borderColor: t.bSoft,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -106,7 +117,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
           y: {
             position: 'left',
-            grid: { color: '#eff0f5' },
+            grid: { color: t.grid },
             ticks: { callback: v => 'R$ ' + Math.round(v / 1000) + 'k', font: { size: 10 } }
           },
           y1: {
@@ -122,7 +133,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
       chartInstance.current?.destroy()
       chartInstance.current = null
     }
-  }, [price, sac])
+  }, [price, sac, ChartLib, scheme])
 
   if (!price || !sac || price.error || sac.error) {
     return (
@@ -178,6 +189,27 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
     verdictDetail = 'Neste cenário o Price ficou com menos juros totais — confira parcelas regulares e extras mês a mês.'
   }
 
+  const termReduced = effectiveMonths(price) !== price.months || effectiveMonths(sac) !== sac.months
+  const metricRows = [
+    ...(inverseSolve === 'down'
+      ? [{ label: 'Entrada mínima', values: [price.down, sac.down], better: 'lower' }]
+      : []),
+    {
+      label: 'Valor financiado',
+      values: [price.principal, sac.principal],
+      better: inverseSolve === 'principal' ? 'higher' : undefined
+    },
+    { label: '1ª parcela', values: [price.schedule[0]?.payment || 0, sac.schedule[0]?.payment || 0], better: 'lower' },
+    { label: 'Última parcela', values: [price.schedule.at(-1)?.payment || 0, sac.schedule.at(-1)?.payment || 0], better: 'lower' },
+    ...(termReduced
+      ? [{ label: 'Prazo efetivo', kind: 'months', values: [effectiveMonths(price), effectiveMonths(sac)], better: 'lower' }]
+      : []),
+    { label: 'Total de juros', values: [price.totalInterest, sac.totalInterest], better: inverseSolve ? undefined : 'lower' },
+    ...(Number.isFinite(price.cost?.cetAnnual) && Number.isFinite(sac.cost?.cetAnnual)
+      ? [{ label: 'CET', kind: 'pct', values: [price.cost.cetAnnual, sac.cost.cetAnnual], better: 'lower' }]
+      : []),
+    { label: 'Total pago', values: [pricePaid, sacPaid], better: inverseSolve ? undefined : 'lower' }
+  ]
   return (
     <>
       <section className="panel compare-verdict">
@@ -210,87 +242,18 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         </div>
       </section>
 
-      <div className="compare-grid">
-        <section className="panel compare-side price">
-          <h3 className="compare-side-title">Tabela Price</h3>
-          <p className="panel-subtitle tight">Parcelas regulares fixas, sem incluir extras.</p>
-          <div className="compare-metrics">
-            {price.solved === 'down' && (
-              <div className="metric">
-                <span>Entrada mínima</span>
-                <strong>{brl.format(price.down)}</strong>
-              </div>
-            )}
-            <div className="metric">
-              <span>Valor financiado</span>
-              <strong>{brl.format(price.principal)}</strong>
-            </div>
-            <div className="metric">
-              <span>1ª parcela</span>
-              <strong>{brl.format(price.schedule[0]?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Última parcela</span>
-              <strong>{brl.format(price.schedule.at(-1)?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Total de juros</span>
-              <strong>{brl.format(price.totalInterest)}</strong>
-            </div>
-            {price.cost && Number.isFinite(price.cost.cetAnnual) && (
-              <div className="metric">
-                <span>CET</span>
-                <strong>{percentAa(price.cost.cetAnnual)}</strong>
-                <small>Com seguros e taxas informados</small>
-              </div>
-            )}
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(pricePaid)}</strong>
-            </div>
-          </div>
-        </section>
-
-        <section className="panel compare-side sac">
-          <h3 className="compare-side-title">SAC</h3>
-          <p className="panel-subtitle tight">Amortização constante, parcela decrescente.</p>
-          <div className="compare-metrics">
-            {sac.solved === 'down' && (
-              <div className="metric">
-                <span>Entrada mínima</span>
-                <strong>{brl.format(sac.down)}</strong>
-              </div>
-            )}
-            <div className="metric">
-              <span>Valor financiado</span>
-              <strong>{brl.format(sac.principal)}</strong>
-            </div>
-            <div className="metric">
-              <span>1ª parcela</span>
-              <strong>{brl.format(sac.schedule[0]?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Última parcela</span>
-              <strong>{brl.format(sac.schedule.at(-1)?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Total de juros</span>
-              <strong>{brl.format(sac.totalInterest)}</strong>
-            </div>
-            {sac.cost && Number.isFinite(sac.cost.cetAnnual) && (
-              <div className="metric">
-                <span>CET</span>
-                <strong>{percentAa(sac.cost.cetAnnual)}</strong>
-                <small>Com seguros e taxas informados</small>
-              </div>
-            )}
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(sacPaid)}</strong>
-            </div>
-          </div>
-        </section>
-      </div>
+      <section className="panel compare-side">
+        <h3 className="panel-title">Lado a lado</h3>
+        <p className="panel-subtitle tight">Price: parcelas fixas. SAC: amortização constante e parcela decrescente. Em verde, o melhor de cada linha.</p>
+        <CompareMetricsTable
+          caption="Indicadores da Tabela Price e da SAC"
+          columns={[
+            { title: 'Tabela Price', short: 'Price', className: 'col-a' },
+            { title: 'SAC', short: 'SAC', className: 'col-b' }
+          ]}
+          rows={metricRows}
+        />
+      </section>
 
       {expand.expanded && <ChartExpandBackdrop onClose={expand.close} />}
       <section
@@ -326,17 +289,18 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         </div>
         <div className="table-scroll">
           <table className="compare-table">
+            <caption className="sr-only">Tabela comparativa mês a mês: Tabela Price e SAC</caption>
             <thead>
               <tr>
-                <th>Mês</th>
-                <th>Regular Price</th>
-                <th>Regular SAC</th>
-                <th>Δ regular</th>
-                <th>Total Price</th>
-                <th>Total SAC</th>
-                <th>Δ total no mês</th>
-                <th>Saldo Price</th>
-                <th>Saldo SAC</th>
+                <th scope="col">Mês</th>
+                <th scope="col">Regular Price</th>
+                <th scope="col">Regular SAC</th>
+                <th scope="col">Δ regular</th>
+                <th scope="col">Total Price</th>
+                <th scope="col">Total SAC</th>
+                <th scope="col">Δ total no mês</th>
+                <th scope="col">Saldo Price</th>
+                <th scope="col">Saldo SAC</th>
               </tr>
             </thead>
             <tbody>
@@ -361,11 +325,11 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
                   : `${totalDelta > 0 ? '+' : ''}${brl.format(totalDelta)}`
                 return (
                   <tr key={month} className={extra ? 'balloon-row' : undefined}>
-                    <td>
+                    <th scope="row">
                       {month}
                       {extra && <span className="badge-balloon">EXTRA</span>}
                       <span className="month-cal">{formatInstallmentMonth(startMonth, month)}</span>
-                    </td>
+                    </th>
                     <td>{p ? brl.format(p.payment) : '—'}</td>
                     <td>{s ? brl.format(s.payment) : '—'}</td>
                     <td className={regularDeltaClass}>{regularDeltaLabel}</td>

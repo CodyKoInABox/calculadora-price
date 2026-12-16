@@ -1,7 +1,9 @@
 import { useId } from 'react'
 import CurveEditor from './CurveEditor'
 import InterestField from './InterestField'
-import { formatMoneyInput } from '../format'
+import MoneyField from './MoneyField'
+import TermField from './TermField'
+import { downPaymentHint } from '../formHints'
 import { curvePresets } from '../engine/math'
 
 const SYSTEM_OPTIONS = [
@@ -16,53 +18,27 @@ export default function FinancingFields({ value, onChange }) {
   const monthsId = useId()
   const interestId = useId()
   const firstDueId = useId()
+  const systemLabelId = useId()
 
   return (
     <>
-      <div className="field">
-        <label htmlFor={propertyId}>Valor total do bem</label>
-        <div className="input-wrap">
-          <span className="prefix">R$</span>
-          <input
-            id={propertyId}
-            className="has-prefix"
-            value={value.propertyValue}
-            inputMode="decimal"
-            onChange={e => onChange({ propertyValue: formatMoneyInput(e.target.value) })}
-          />
-        </div>
-      </div>
+      <MoneyField
+        id={propertyId}
+        label="Valor do bem"
+        value={value.propertyValue}
+        onChange={propertyValue => onChange({ propertyValue })}
+      />
 
-      <div className="field">
-        <label htmlFor={downId}>Entrada</label>
-        <div className="input-wrap">
-          <span className="prefix">R$</span>
-          <input
-            id={downId}
-            className="has-prefix"
-            value={value.downPayment}
-            inputMode="decimal"
-            onChange={e => onChange({ downPayment: formatMoneyInput(e.target.value) })}
-          />
-        </div>
-      </div>
+      <MoneyField
+        id={downId}
+        label="Entrada"
+        value={value.downPayment}
+        onChange={downPayment => onChange({ downPayment })}
+        hint={downPaymentHint(value.propertyValue, value.downPayment)}
+      />
 
       <div className="field-row">
-        <div className="field">
-          <label htmlFor={monthsId}>Prazo</label>
-          <div className="input-wrap">
-            <input
-              id={monthsId}
-              type="number"
-              value={value.months}
-              min={1}
-              max={600}
-              className="has-suffix"
-              onChange={e => onChange({ months: e.target.value })}
-            />
-            <span className="suffix">meses</span>
-          </div>
-        </div>
+        <TermField id={monthsId} value={value.months} onChange={months => onChange({ months })} />
         <InterestField
           id={interestId}
           interest={value.interest}
@@ -73,13 +49,14 @@ export default function FinancingFields({ value, onChange }) {
       </div>
 
       <div className="field">
-        <label>Sistema de amortização</label>
-        <div className="segmented segmented-3">
+        <span className="field-label" id={systemLabelId}>Sistema de amortização</span>
+        <div className="segmented segmented-3" role="group" aria-labelledby={systemLabelId}>
           {SYSTEM_OPTIONS.map(option => (
             <button
               key={option.id}
               type="button"
               className={value.system === option.id ? 'active' : ''}
+              aria-pressed={value.system === option.id}
               onClick={() => onChange({ system: option.id })}
             >
               {option.label}
@@ -107,7 +84,7 @@ export default function FinancingFields({ value, onChange }) {
           value={value.firstDue}
           onChange={e => onChange({ firstDue: e.target.value })}
         />
-        <p className="footnote">O contrato começa um mês antes desta data.</p>
+        <p className="field-hint">O contrato começa um mês antes desta data.</p>
       </div>
     </>
   )

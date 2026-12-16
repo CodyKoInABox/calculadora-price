@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import Chart from '../charts'
+import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { clampCurveValue, curveWeightAt, CURVE_MIN, CURVE_MAX } from '../engine/math'
 
 const CURVE_SAMPLE_COUNT = 100
@@ -20,6 +21,8 @@ function controlSeries(controls) {
 }
 
 export default function CurveEditor({ controls, activePreset, onChange, onPreset }) {
+  const ChartLib = useChartLib()
+  const scheme = useColorScheme()
   const canvasRef = useRef(null)
   const wrapRef = useRef(null)
   const chartRef = useRef(null)
@@ -35,8 +38,10 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    if (!ChartLib) return undefined
+    const t = applyChartDefaults(ChartLib)
 
-    const chart = new Chart(canvas, {
+    const chart = new ChartLib(canvas, {
       type: 'line',
       data: {
         datasets: [
@@ -45,8 +50,8 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
             label: 'Curva calculada',
             data: curveSeries(controlsRef.current),
             parsing: false,
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.12)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.12),
             borderWidth: 3,
             fill: true,
             tension: 0,
@@ -57,13 +62,13 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
             label: 'Ponto de controle',
             data: controlSeries(controlsRef.current),
             parsing: false,
-            borderColor: '#524fa0',
+            borderColor: t.primary,
             showLine: false,
             pointRadius: 6,
             pointHoverRadius: 8,
             pointHitRadius: 18,
-            pointBackgroundColor: ctx => ctx.dataIndex === activePointRef.current ? '#151728' : '#ffffff',
-            pointBorderColor: '#524fa0',
+            pointBackgroundColor: ctx => ctx.dataIndex === activePointRef.current ? t.strong : t.surface,
+            pointBorderColor: t.primary,
             pointBorderWidth: 3
           }
         ]
@@ -88,7 +93,7 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
             min: CURVE_MIN,
             max: CURVE_MAX,
             border: { display: false },
-            grid: { color: 'rgba(82,79,160,.08)' },
+            grid: { color: withAlpha(t.primary, 0.08) },
             ticks: { stepSize: .5, callback: v => `${Number(v).toFixed(1)}×`, font: { size: 9 } }
           }
         }
@@ -157,7 +162,7 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
       chart.destroy()
       chartRef.current = null
     }
-  }, [onChange])
+  }, [onChange, ChartLib, scheme])
 
   useEffect(() => {
     const chart = chartRef.current

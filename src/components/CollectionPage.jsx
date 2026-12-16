@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import FinancingFields from './FinancingFields'
-import { AuthorCredit, FeedbackLink, SiteFooter } from './SiteMeta'
+import { SiteFooter } from './SiteMeta'
 import { brl } from '../format'
 import {
   DEFAULT_FINANCING,
@@ -52,6 +52,8 @@ export default function CollectionPage() {
   const minOverdueId = useId()
   const noticeRuleId = useId()
   const moraDaysId = useId()
+  const proRataLabelId = useId()
+  const overdueLabelId = useId()
 
   const fineValue = parsePercentInput(finePct)
 
@@ -89,28 +91,20 @@ export default function CollectionPage() {
 
   return (
     <main className="page">
-      <header className="hero">
-        <div className="hero-copy">
-          <h1>Cobrança e vencimento antecipado</h1>
-          <p className="hero-lead">
-            Calcule o total exigível do saldo após parcelas vencidas e não pagas, com o abatimento dos juros futuros e os encargos.
-          </p>
-        </div>
-        <div className="hero-meta">
-          <AuthorCredit />
-          <FeedbackLink />
-        </div>
+      <header className="page-head">
+        <h1>Cobrança e vencimento antecipado</h1>
+        <p className="page-lead">Calcule o total exigível do saldo após parcelas vencidas e não pagas, com o abatimento dos juros futuros e os encargos.</p>
       </header>
 
       <section className="workspace">
         <aside className="panel form-panel">
-          <h2 className="panel-title">Contrato</h2>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">1</span>Contrato</h2>
           <p className="panel-subtitle">Dados do financiamento em cobrança.</p>
 
           <FinancingFields value={fin} onChange={patchFin} />
 
-          <h2 className="panel-title antecipation-title">Cobrança</h2>
-          <p className="panel-subtitle">Data do cálculo, notificação e encargos.</p>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">2</span>Datas e requisitos</h2>
+          <p className="panel-subtitle">Quando o saldo é cobrado e o que a lei exige antes.</p>
 
           <div className="field">
             <label htmlFor={calcId}>Data do cálculo</label>
@@ -151,6 +145,9 @@ export default function CollectionPage() {
             </div>
           </div>
           <p className="footnote">Requisitos checados para o vencimento antecipado. Informativos: o cálculo sai mesmo se não forem atendidos.</p>
+
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">3</span>Encargos</h2>
+          <p className="panel-subtitle">Multa, juros de mora e pró-rata.</p>
 
           <div className="field-row">
             <div className="field">
@@ -197,13 +194,14 @@ export default function CollectionPage() {
           </div>
 
           <div className="field">
-            <label>Pró-rata dos juros</label>
-            <div className="segmented">
+            <span className="field-label" id={proRataLabelId}>Pró-rata dos juros</span>
+            <div className="segmented" role="group" aria-labelledby={proRataLabelId}>
               {PRORATA_OPTIONS.map(option => (
                 <button
                   key={option.id}
                   type="button"
                   className={proRata === option.id ? 'active' : ''}
+                  aria-pressed={proRata === option.id}
                   onClick={() => setProRata(option.id)}
                 >
                   {option.label}
@@ -215,8 +213,8 @@ export default function CollectionPage() {
 
           {schedule && !schedule.error && (
             <div className="field">
-              <label>Parcelas vencidas até a data</label>
-              <div className="inst-list" role="group" aria-label="Parcelas vencidas">
+              <span className="field-label" id={overdueLabelId}>Parcelas vencidas até a data</span>
+              <div className="inst-list" role="group" aria-labelledby={overdueLabelId}>
                 {dueRows.length === 0 && <p className="footnote">Nenhuma parcela venceu até a data.</p>}
                 {dueRows.map(row => {
                   const isUnpaid = unpaid.includes(row.month)
@@ -324,35 +322,36 @@ function CollectionResults({ result }) {
         <p className="panel-subtitle tight">Cada linha do total exigível.</p>
         <div className="table-scroll">
           <table className="memo-table">
+            <caption className="sr-only">Memória de cálculo do total exigível</caption>
             <thead>
               <tr>
-                <th>Item</th>
-                <th>Referência</th>
-                <th>Valor</th>
+                <th scope="col">Item</th>
+                <th scope="col">Referência</th>
+                <th scope="col">Valor</th>
               </tr>
             </thead>
             <tbody>
               {unpaid.map(item => (
                 <tr key={item.month}>
-                  <td>Parcela {item.month}ª vencida e não paga</td>
+                  <th scope="row">Parcela {item.month}ª vencida e não paga</th>
                   <td>{formatIsoBr(item.dueIso)} · {item.daysLate} dias de atraso</td>
                   <td>{brl.format(item.nominal)}</td>
                 </tr>
               ))}
               {unpaid.map(item => (
                 <tr key={`mora-${item.month}`}>
-                  <td>Mora da parcela {item.month}ª</td>
+                  <th scope="row">Mora da parcela {item.month}ª</th>
                   <td>pro-rata por dias / 30</td>
                   <td>{brl.format(item.mora)}</td>
                 </tr>
               ))}
               <tr>
-                <td>Multa sobre vencidas</td>
+                <th scope="row">Multa sobre vencidas</th>
                 <td>{brl.format(unpaidNominal)} de base</td>
                 <td>{brl.format(charges.fine)}</td>
               </tr>
               <tr>
-                <td>Parcelas a vencer (valor nominal)</td>
+                <th scope="row">Parcelas a vencer (valor nominal)</th>
                 <td>
                   {future.installments
                     ? `${future.installments} parcela(s), de ${formatIsoBr(future.firstDueIso)} a ${formatIsoBr(future.lastDueIso)}`
@@ -361,22 +360,22 @@ function CollectionResults({ result }) {
                 <td>{brl.format(future.nominal)}</td>
               </tr>
               <tr className="memo-subtotal">
-                <td>Saldo devedor na data</td>
+                <th scope="row">Saldo devedor na data</th>
                 <td>vencidas + a vencer</td>
                 <td>{brl.format(balance)}</td>
               </tr>
               <tr>
-                <td>Juros futuros abatidos</td>
+                <th scope="row">Juros futuros abatidos</th>
                 <td>a vencer nominal − valor presente à taxa do contrato ({result.proRata === 'parcelas' ? 'pró-rata por parcelas' : 'pró-rata por dias'})</td>
                 <td>− {brl.format(abated)}</td>
               </tr>
               <tr>
-                <td>Encargos moratórios</td>
+                <th scope="row">Encargos moratórios</th>
                 <td>multa + mora ({rules.moraDaysPerMonth} dias por mês)</td>
                 <td>+ {brl.format(charges.total)}</td>
               </tr>
               <tr className="memo-total">
-                <td>Total exigível</td>
+                <th scope="row">Total exigível</th>
                 <td>saldo − juros abatidos + encargos</td>
                 <td>{brl.format(demand)}</td>
               </tr>

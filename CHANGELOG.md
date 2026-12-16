@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Corrigido
+- Price: a última parcela não absorve mais o erro de arredondamento acumulado. Cada parcela fica a até cerca de 1 centavo da PMT exata, com o centavo escolhido mês a mês para o saldo seguir o saldo exato da Price. Exemplo: 100 mil a 2% a.m. em 480 meses terminava com última parcela de 1.367,83 (regular 2.000,15); agora termina em 2.000,15. As parcelas podem variar 1 centavo entre si. SACRE sem TR acompanha a Price; SAC, Curva e SACRE com TR não mudam.
+
 ### Adicionado
 - Menu de ajuda, aberto pelo botão "Ajuda" no topo. Explica cada campo, os modelos de parcela, o que significa cada resultado (incluindo CET e piso de juros), pagamentos extras, seguros e taxas, cenários e limites da simulação. Conteúdo em `src/help.js`.
 - Conferência das contas (`src/engine/proof.js`): amortizado + saldo devedor = financiado (+ correção TR); total pago + saldo devedor = financiado + juros (+ correção TR); e, no fim do prazo, juros = total pago − financiado. Usada só pelos testes automatizados, sem seção visível na tela.
@@ -12,6 +15,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Motor puro em `src/engine/` (`contract`, `prepayment`, `collection`, `dates`), com testes de valores calculados à mão.
 
 ### Alterado
+- Interface refeita (#52, #55–#59 e o PR final), sem mudança nos cálculos:
+  - Barra superior fixa com as abas Financiamento, Antecipação e Cobrança e os botões de ajuda, feedback e GitHub. Tema claro e escuro automático, seguindo o sistema, com cores em tokens CSS (`src/styles/tokens.css`).
+  - Formulário com os campos principais primeiro: "O que você quer descobrir?", valor do bem, entrada (com % e valor financiado), prazo (com anos) e juros (mês/ano). SACRE, pagamentos extras e seguros/taxas ficam em "Opções avançadas", que abre sozinho quando há algo ativo.
+  - Tipo de análise em abas (Simular, Price × SAC, A vs B), separado do formato das parcelas (Fixas ou Curva livre).
+  - Resumo com a resposta principal em destaque (parcela, ou valor máximo do bem/entrada mínima no cálculo inverso) e cartões de total pago, juros e CET.
+  - Gráficos e tabela seguem o tema. A tabela tem a primeira coluna fixa e legendas com cor.
+  - Comparações Price × SAC e A vs B com veredito e tabela lado a lado, que marca o melhor valor e mostra a diferença.
+  - Antecipação e Cobrança em etapas numeradas, com os mesmos campos do simulador e um estado vazio que diz o que fazer.
+  - No celular (e em telas estreitas), uma barra inferior mostra a parcela e o botão "Ver resultado" enquanto o resumo está fora da tela.
+  - Acessibilidade: grupos de botões com rótulo e `aria-pressed`, switches com nome e botões de ícone com `aria-label`.
 - Modo Curva com "maior parcela" mais rápido (`solveFromMaxPayment`, #28): a escala da curva é buscada a partir do cálculo anterior e o scan deixou de refazer a busca completa a cada candidato. Resultados idênticos aos da versão anterior, verificados em `src/engine/solver.equivalence.test.js`.
 - Ferramentas de build atualizadas: Vite 8, Vitest 5 e `@vitejs/plugin-react` 6 (#19). Sem mudança de uso nem de cálculo.
 - Painel "Amortizar ou investir?" removido da tela principal. O módulo `src/engine/invest.js` continua na API do motor.

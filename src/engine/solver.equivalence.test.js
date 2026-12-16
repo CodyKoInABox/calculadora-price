@@ -100,11 +100,18 @@ function randomTarget(rng, forward) {
   return rng.pick([0.000001, 0.005, 0.01, 1, 1e6, 5e8])
 }
 
+// The Price rounding fix intentionally changed Price schedules (and SACRE without TR,
+// which is Price). Those modes are checked by the Price tests instead; SAC, the curve
+// and SACRE with TR must still match the reference exactly.
+const unchangedByPriceFix = input =>
+  !(input.mode === 'price' || (input.mode === 'sacre' && !(input.correctionRate > 0)))
+
 describe('engine equivalence with the reference implementation', () => {
   it('simulateFinancing returns identical results over random inputs', () => {
     const rng = createRandom(20241)
     for (let i = 0; i < 1200; i++) {
       const input = randomInput(rng, 120)
+      if (!unchangedByPriceFix(input)) continue
       expectIdentical(simulateFinancing(input), reference.simulateFinancing(input), `simulate[${i}]`)
     }
   })
@@ -113,6 +120,7 @@ describe('engine equivalence with the reference implementation', () => {
     const rng = createRandom(7)
     for (let i = 0; i < 120; i++) {
       const base = randomInput(rng, 120)
+      if (!unchangedByPriceFix(base)) continue
       const forward = reference.simulateFinancing(base)
       const input = {
         ...base,
