@@ -214,6 +214,10 @@ export const HELP_SECTIONS = [
       {
         term: 'Antecipar parcelas e Simular atraso a partir do simulador',
         text: 'Abaixo do resumo, "Usar este financiamento em" abre Antecipação ou Cobrança com o valor, a entrada, o prazo, a taxa e o sistema da simulação. A 1ª parcela fica no dia 10 do mês inicial, e você pode mudar. Parcelas intermediárias, seguros, taxas e correção monetária não vão junto (com SACRE ou correção ligada os botões não aparecem). As duas páginas guardam o que você preenche na URL, então o link pode ser compartilhado.'
+      },
+      {
+        term: 'Portabilidade ou refinanciamento',
+        text: 'Em "Mais ferramentas". Informe o saldo devedor de hoje, o prazo restante e os juros do contrato atual, e a taxa e o prazo da proposta. Mostra a nova parcela, o total que ainda falta pagar nos dois casos (com os custos à vista somados à proposta), em quantos meses a diferença das parcelas paga esses custos e o CET da proposta. Custos podem ser pagos à vista ou somados ao novo saldo. Em "Mais opções": correção do saldo (a mesma nos dois contratos) e o rendimento do seu dinheiro, para ver a economia em valor de hoje. Prazo maior baixa a parcela mas pode custar mais no total.'
       }
     ]
   },
