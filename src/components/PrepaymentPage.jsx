@@ -1,27 +1,28 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import FinancingFields from './FinancingFields'
 import { SiteFooter } from './SiteMeta'
 import { brl, formatMoneyInput } from '../format'
-import { DEFAULT_FINANCING, PRORATA_HELP, PRORATA_OPTIONS, formatIsoBr, readFinancing } from '../calcShared'
+import { PRORATA_HELP, PRORATA_OPTIONS, formatIsoBr, readFinancing } from '../calcShared'
+import { decodePrepayment, encodePrepayment } from '../pageLinks'
+import { replacePageQuery } from '../pageUrl'
 import { parseMoney } from '../engine/math'
 import { contractInstallments } from '../engine/contract'
 import { balanceOnDate, simulatePrepayment } from '../engine/prepayment'
 
-const DEFAULT_DATE = '2027-03-10'
-const DEFAULT_AMOUNT = '10.000,00'
 const EFFECTS = [
   { id: 'prazo', label: 'Reduzir prazo' },
   { id: 'parcela', label: 'Reduzir parcela' }
 ]
 
 export default function PrepaymentPage() {
-  const [fin, setFin] = useState(DEFAULT_FINANCING)
-  const [dateIso, setDateIso] = useState(DEFAULT_DATE)
-  const [mode, setMode] = useState('parcelas')
-  const [marked, setMarked] = useState([])
-  const [amount, setAmount] = useState(DEFAULT_AMOUNT)
-  const [effect, setEffect] = useState('prazo')
-  const [proRata, setProRata] = useState('dias')
+  const [initial] = useState(() => decodePrepayment(window.location.search))
+  const [fin, setFin] = useState(initial.fin)
+  const [dateIso, setDateIso] = useState(initial.dateIso)
+  const [mode, setMode] = useState(initial.mode)
+  const [marked, setMarked] = useState(initial.marked)
+  const [amount, setAmount] = useState(initial.amount)
+  const [effect, setEffect] = useState(initial.effect)
+  const [proRata, setProRata] = useState(initial.proRata)
   const dateId = useId()
   const amountId = useId()
   const formLabelId = useId()
@@ -29,6 +30,12 @@ export default function PrepaymentPage() {
   const proRataLabelId = useId()
 
   const patchFin = patch => setFin(prev => ({ ...prev, ...patch }))
+
+  useEffect(() => {
+    const state = { fin, dateIso, mode, marked, amount, effect, proRata }
+    const timer = setTimeout(() => replacePageQuery(encodePrepayment(state)), 300)
+    return () => clearTimeout(timer)
+  }, [fin, dateIso, mode, marked, amount, effect, proRata])
 
   const terms = readFinancing(fin)
   const installments = terms.error || !dateIso

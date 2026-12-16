@@ -112,7 +112,7 @@ function curvesEqual(a, b) {
   return a.every((v, i) => Math.abs(v - b[i]) < 1e-9)
 }
 
-function validCurveControls(controls) {
+export function validCurveControls(controls) {
   return (
     Array.isArray(controls) &&
     controls.length === 6 &&

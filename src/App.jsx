@@ -8,6 +8,8 @@ import MultiComparePanel from './components/MultiComparePanel'
 import IncomeLimit from './components/IncomeLimit'
 import CurveEditor from './components/CurveEditor'
 import ResultsPanel from './components/ResultsPanel'
+import SimulatorLinks from './components/SimulatorLinks'
+import { canLinkSimulation } from './pageLinks'
 import InvestPanel from './components/InvestPanel'
 import ComparePanel from './components/ComparePanel'
 import AbComparePanel from './components/AbComparePanel'
@@ -455,7 +457,12 @@ export default function App() {
               mode={mode}
               sacre={sacreActive}
               income={isInverse ? 0 : incomeValue}
-              afterSummary={!isInverse && result?.noExtras ? <InvestPanel result={result} /> : null}
+              afterSummary={
+                <>
+                  {canLinkSimulation(scenario) && <SimulatorLinks state={scenario} />}
+                  {!isInverse && result?.noExtras && <InvestPanel result={result} />}
+                </>
+              }
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}

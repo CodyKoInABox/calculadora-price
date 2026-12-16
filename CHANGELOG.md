@@ -9,6 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Adicionado
 - Página "Portabilidade ou refinanciamento" (em Mais ferramentas): nova parcela, total que falta pagar, retorno dos custos da troca e CET da proposta, com estado na URL.
+- Botões "Antecipar parcelas" e "Simular atraso" abaixo do resumo, abrindo essas páginas com o financiamento da simulação; Antecipação e Cobrança agora guardam o estado na URL.
 - "Amortizar ou investir?" de volta, recolhido abaixo do resumo quando há pagamentos extras. Agora compara o patrimônio final com os mesmos fluxos de caixa (o que deixa de ir para as parcelas ao amortizar também rende), com IR regressivo opcional e taxa de empate. Motor em #78.
 - IOF e tarifas financiadas: em Seguros e taxas, switch de IOF (0,0082% ao dia até 365 dias + 0,38%, editáveis; desligado por padrão porque o SFH é isento) e "Financiar tarifas e IOF", que soma tarifas e IOF ao valor financiado. Tudo entra no CET. Link com `iof=1`, `iofd=`, `ioff=`, `fin=1`. Motor em #64.
 - Comprometimento da renda: "Renda mensal bruta (opcional)" em Opções avançadas mostra no resumo quanto da renda a parcela (ou a maior parcela, no SAC/Curva/correção) compromete, com alerta acima de 30% e a renda mínima. Link com `renda=`. Motor em #63.
