@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { THEME_EVENT, currentScheme, watchSystemTheme } from './theme'
 
 // Cores dos gráficos lidas dos tokens CSS (src/styles/tokens.css), para seguir o tema claro/escuro.
 const FALLBACK = {
@@ -60,21 +61,19 @@ export function applyChartDefaults(Chart, theme = chartTheme()) {
   return theme
 }
 
-const DARK_QUERY = '(prefers-color-scheme: dark)'
-
 function subscribe(onChange) {
-  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
-  const media = window.matchMedia(DARK_QUERY)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
+  if (typeof window === 'undefined') return () => {}
+  window.addEventListener(THEME_EVENT, onChange)
+  const stopSystem = watchSystemTheme(onChange)
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange)
+    stopSystem()
+  }
 }
 
-function getScheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light'
-  return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
-}
+const getScheme = currentScheme
 
-/** 'light' ou 'dark'; muda quando o sistema troca de tema, para os gráficos se redesenharem. */
+/** 'light' ou 'dark'; muda quando o tema troca (seletor ou sistema), para os gráficos se redesenharem. */
 export function useColorScheme() {
   return useSyncExternalStore(subscribe, getScheme, () => 'light')
 }
