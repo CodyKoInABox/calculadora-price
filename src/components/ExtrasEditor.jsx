@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { formatMoneyInput } from '../format'
 
 export default function ExtrasEditor({
@@ -10,6 +11,7 @@ export default function ExtrasEditor({
   onPatch,
   onRemove
 }) {
+  const effectLabelId = useId()
   return (
     <>
       <div className="switch-line">
@@ -26,11 +28,12 @@ export default function ExtrasEditor({
       {enabled && (
         <div className="conditional visible balloons">
           <div className="field">
-            <label>Efeito dos extras</label>
-            <div className="segmented">
+            <span className="field-label" id={effectLabelId}>Efeito dos extras</span>
+            <div className="segmented" role="group" aria-labelledby={effectLabelId}>
               <button
                 type="button"
                 className={extraEffect === 'payment' ? 'active' : ''}
+                aria-pressed={extraEffect === 'payment'}
                 onClick={() => onEffectChange('payment')}
               >
                 Reduzir parcela
@@ -38,6 +41,7 @@ export default function ExtrasEditor({
               <button
                 type="button"
                 className={extraEffect === 'term' ? 'active' : ''}
+                aria-pressed={extraEffect === 'term'}
                 onClick={() => onEffectChange('term')}
               >
                 Reduzir prazo
