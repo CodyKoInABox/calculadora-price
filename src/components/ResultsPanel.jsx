@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import useChartLib from '../useChartLib'
 import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
@@ -20,6 +20,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   const breakdownRef = useRef(null)
   const paymentChartRef = useRef(null)
   const breakdownChartRef = useRef(null)
+  const summaryRef = useRef(null)
+  const [summaryBelow, setSummaryBelow] = useState(false)
   const getPaymentChart = useCallback(() => paymentChartRef.current, [])
   const paymentExpand = useChartExpand(getPaymentChart)
 
@@ -136,6 +138,17 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
     }
   }, [result, ChartLib, scheme])
 
+  const hasResult = Boolean(result && !result.error)
+  useEffect(() => {
+    const el = summaryRef.current
+    if (!hasResult || !el || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      setSummaryBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasResult])
+
   if (!result || result.error) {
     return (
       <section className="panel empty">
@@ -207,9 +220,20 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   if (result.cost && result.cost.totalCost > 0) details.push({ label: 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
   if (result.totalCorrection > 0) details.push({ label: 'Correção TR acumulada', value: brl.format(result.totalCorrection) })
 
+  const showSummary = () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   return (
     <>
-      <section className="panel summary" aria-labelledby={summaryTitleId}>
+      {summaryBelow && (
+        <div className="result-peek">
+          <div className="result-peek-text">
+            <span>{hero.label}</span>
+            <strong>{hero.value}</strong>
+          </div>
+          <button type="button" className="calculate result-peek-btn" onClick={showSummary}>Ver resultado</button>
+        </div>
+      )}
+      <section ref={summaryRef} className="panel summary" aria-labelledby={summaryTitleId}>
         <h2 id={summaryTitleId} className="sr-only">Resumo da simulação</h2>
         <div className="summary-hero">
           <div className="summary-hero-main">
