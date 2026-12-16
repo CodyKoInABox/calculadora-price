@@ -87,18 +87,19 @@ export default function MultiComparePanel({ items, onClose }) {
         <>
           <div className="table-scroll">
             <table className="multi-table">
+              <caption className="sr-only">Indicadores dos cenários comparados</caption>
               <thead>
                 <tr>
-                  <th>Indicador</th>
+                  <th scope="col">Indicador</th>
                   {ok.map((item, i) => (
-                    <th key={item.id} style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>{item.name}</th>
+                    <th scope="col" key={item.id} style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>{item.name}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {INDICATORS.map(([label, read]) => (
                   <tr key={label}>
-                    <td>{label}</td>
+                    <th scope="row">{label}</th>
                     {ok.map(item => (
                       <td key={item.id}>{read(item)}</td>
                     ))}
