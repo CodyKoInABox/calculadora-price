@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import { FeedbackLink, GitHubLink } from './components/SiteMeta'
+import { loadChart } from './useChartLib'
 
 // As telas de Antecipação e Cobrança só são baixadas quando abertas.
 const loadPrepaymentPage = () => import('./components/PrepaymentPage')
@@ -57,6 +58,7 @@ export default function Shell() {
     const prefetch = () => {
       loadPrepaymentPage().catch(() => {})
       loadCollectionPage().catch(() => {})
+      loadChart().catch(() => {})
     }
     if (document.readyState === 'complete') {
       const id = setTimeout(prefetch, 0)

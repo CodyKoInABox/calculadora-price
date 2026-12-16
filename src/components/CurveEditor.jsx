@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Chart from '../charts'
+import useChartLib from '../useChartLib'
 import { clampCurveValue, curveWeightAt, CURVE_MIN, CURVE_MAX } from '../engine/math'
 
 const CURVE_SAMPLE_COUNT = 100
@@ -20,6 +20,7 @@ function controlSeries(controls) {
 }
 
 export default function CurveEditor({ controls, activePreset, onChange, onPreset }) {
+  const ChartLib = useChartLib()
   const canvasRef = useRef(null)
   const wrapRef = useRef(null)
   const chartRef = useRef(null)
@@ -35,8 +36,9 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    if (!ChartLib) return undefined
 
-    const chart = new Chart(canvas, {
+    const chart = new ChartLib(canvas, {
       type: 'line',
       data: {
         datasets: [
@@ -157,7 +159,7 @@ export default function CurveEditor({ controls, activePreset, onChange, onPreset
       chart.destroy()
       chartRef.current = null
     }
-  }, [onChange])
+  }, [onChange, ChartLib])
 
   useEffect(() => {
     const chart = chartRef.current
