@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import Chart from '../charts'
+import useChartLib from '../useChartLib'
 import { brl, percentAa } from '../format'
 
 export const SERIES_COLORS = ['#524fa0', '#e07a5f', '#2a9d8f', '#e9a03b']
@@ -18,6 +18,7 @@ const INDICATORS = [
 ]
 
 export default function MultiComparePanel({ items, onClose }) {
+  const ChartLib = useChartLib()
   const canvasRef = useRef(null)
   const ok = items.filter(item => item.result)
   const failed = items.filter(item => item.error)
@@ -26,9 +27,10 @@ export default function MultiComparePanel({ items, onClose }) {
     const calculated = items.filter(item => item.result)
     const canvas = canvasRef.current
     if (!canvas || !calculated.length) return undefined
+    if (!ChartLib) return undefined
     const length = Math.max(...calculated.map(item => item.result.schedule.length + 1))
 
-    const chart = new Chart(canvas, {
+    const chart = new ChartLib(canvas, {
       type: 'line',
       data: {
         labels: Array.from({ length }, (_, i) => i),
@@ -61,7 +63,7 @@ export default function MultiComparePanel({ items, onClose }) {
       }
     })
     return () => chart.destroy()
-  }, [items])
+  }, [items, ChartLib])
 
   return (
     <section className="panel multi-compare">

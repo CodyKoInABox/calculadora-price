@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import Chart from '../charts'
+import useChartLib from '../useChartLib'
 import { brl, formatInstallmentMonth, monthCashOut, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -16,6 +16,7 @@ function prazoLabel(result) {
 }
 
 export default function ComparePanel({ price, sac, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+  const ChartLib = useChartLib()
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const getChart = useCallback(() => chartInstance.current, [])
@@ -23,6 +24,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
 
   useEffect(() => {
     if (!price?.schedule || !sac?.schedule) return
+    if (!ChartLib) return
 
     if (chartInstance.current) chartInstance.current.destroy()
     const len = Math.max(price.schedule.length, sac.schedule.length)
@@ -33,7 +35,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         return row ? pick(row) : null
       })
 
-    chartInstance.current = new Chart(chartRef.current, {
+    chartInstance.current = new ChartLib(chartRef.current, {
       type: 'line',
       data: {
         labels,
@@ -122,7 +124,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
       chartInstance.current?.destroy()
       chartInstance.current = null
     }
-  }, [price, sac])
+  }, [price, sac, ChartLib])
 
   if (!price || !sac || price.error || sac.error) {
     return (
