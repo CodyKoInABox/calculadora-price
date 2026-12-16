@@ -1,5 +1,6 @@
 import { brl, formatInstallmentMonth, percentAa } from './format'
 import { buildReportPdf } from './pdfReport'
+import { BRAND_NAME } from './brand'
 
 function download(filename, bytes) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
@@ -13,7 +14,7 @@ function download(filename, bytes) {
 }
 
 const today = () => new Date().toLocaleDateString('pt-BR')
-const FOOTER = 'Calculadora PRICE × SAC · simulação, não é oferta de crédito'
+const FOOTER = `${BRAND_NAME} · simulação, não é oferta de crédito`
 const hasCost = result => Boolean(result?.cost && Number.isFinite(result.cost.cetAnnual))
 
 function totalPaid(result) {
@@ -53,7 +54,7 @@ export function exportScheduleReport(result, { startMonth, modeLabel, rateLabel 
   })
   const bytes = buildReportPdf({
     title: 'Simulação de financiamento',
-    subtitle: `Gerado em ${today()}`,
+    subtitle: `${BRAND_NAME} · gerado em ${today()}`,
     summary,
     table: { title: 'Tabela de amortização', headers, rows },
     footerNote: FOOTER
@@ -73,7 +74,7 @@ const SIDE_METRICS = [
 function sideBySide(left, right, leftLabel, rightLabel, rateLabel) {
   const bytes = buildReportPdf({
     title: 'Comparação de financiamentos',
-    subtitle: `Gerado em ${today()}${rateLabel ? ` · taxa ${rateLabel}` : ''}`,
+    subtitle: `${BRAND_NAME} · gerado em ${today()}${rateLabel ? ` · taxa ${rateLabel}` : ''}`,
     table: {
       title: 'Indicadores lado a lado',
       headers: ['Indicador', leftLabel, rightLabel],

@@ -317,7 +317,7 @@ describe('useShareLink', () => {
     const h = renderHook(() => useShareLink(createInitialScenarioState()))
     await act(async () => h.result.current.onCopyLink())
     expect(share).toHaveBeenCalledTimes(1)
-    expect(share.mock.calls[0][0].title).toBe('Calculadora PRICE')
+    expect(share.mock.calls[0][0].title).toBe('Calculadora Price Avançada')
 
     const prompt = vi.fn()
     vi.stubGlobal('navigator', {})

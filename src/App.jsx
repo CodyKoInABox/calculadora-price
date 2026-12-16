@@ -26,6 +26,7 @@ import { useUrlStateSync } from './hooks/useUrlStateSync'
 import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 import { loadExportPdf } from './exportPdfLoader'
+import { BRAND_NAME, BRAND_TAGLINE } from './brand'
 
 const DIRECTION_HINTS = {
   forward: 'Informe o valor, a entrada, o prazo e os juros.',
@@ -105,7 +106,7 @@ export default function App() {
     <main className="page">
       <header className="page-head">
         <h1>Simulador de financiamento</h1>
-        <p className="page-lead">Descubra a parcela, o total pago e os juros. Compare Price e SAC ou duas propostas lado a lado — direto no navegador, sem cadastro.</p>
+        <p className="page-lead">{BRAND_TAGLINE} Grátis, direto no navegador, sem cadastro.</p>
       </header>
 
       <ModeTabs mode={mode} onSelect={selectMode} />
@@ -367,7 +368,7 @@ export default function App() {
         <div className={`results${solving ? ' is-solving' : ''}`} aria-busy={solving}>
           {multiCompare && <MultiComparePanel items={multiCompare} onClose={closeMultiCompare} />}
           <div className="print-only print-banner">
-            <strong>Calculadora PRICE</strong>
+            <strong>{BRAND_NAME}</strong>
             <span>
               {mode === 'ab'
                 ? `Bem ${propertyValue} · A vs B`

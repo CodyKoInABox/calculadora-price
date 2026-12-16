@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "Calculadora PRICE avançada — simulador gratuito de financiamento com curva interativa e balões.",
+  "description": "Calculadora Price Avançada — simulador gratuito de financiamento com curva de parcelas editável, balões e comparações.",
   "license": "MIT",
   "author": "Maruan Biasi El Achkar (https://github.com/CodyKoInABox)",
   "homepage": "https://CodyKoInABox.github.io/calculadora-price/",

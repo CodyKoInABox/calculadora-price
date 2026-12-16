@@ -4,6 +4,7 @@ import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import { FeedbackLink, GitHubLink } from './components/SiteMeta'
 import { loadChart } from './useChartLib'
 import { loadExportPdf } from './exportPdfLoader'
+import { BRAND_NAME } from './brand'
 
 // As telas de Antecipação e Cobrança só são baixadas quando abertas.
 const loadPrepaymentPage = () => import('./components/PrepaymentPage')
@@ -76,6 +77,7 @@ export default function Shell() {
         <div className="appbar-inner">
           <a
             className="brand"
+            aria-label={`${BRAND_NAME}, início`}
             href={import.meta.env.BASE_URL}
             onClick={event => {
               event.preventDefault()
@@ -83,7 +85,7 @@ export default function Shell() {
             }}
           >
             <BrandMark />
-            <span>Calculadora <strong>PRICE</strong></span>
+            <span className="brand-name"><span className="brand-word">Calculadora </span><strong>Price</strong> <span className="brand-tag">Avançada</span></span>
           </a>
           <nav className="view-nav" aria-label="Ferramentas">
             <div className="view-tabs">
