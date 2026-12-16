@@ -24,7 +24,7 @@ function chargesBreakdown(item) {
   return `${parts.join(' + ')} (1º mês)`
 }
 
-export default function ResultsPanel({ result, mode, sacre = false, income = 0, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+export default function ResultsPanel({ result, mode, afterSummary = null, sacre = false, income = 0, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
   const scheme = useColorScheme()
   const summaryTitleId = useId()
@@ -302,6 +302,7 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
           </div>
         )}
       </section>
+      {afterSummary}
 
       <div className="visual-grid">
         {paymentExpand.expanded && <ChartExpandBackdrop onClose={paymentExpand.close} />}
