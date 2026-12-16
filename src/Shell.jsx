@@ -35,6 +35,21 @@ export default function Shell() {
     setView(target.id)
   }
 
+  // Depois que a página terminou de carregar, busca as outras telas em segundo
+  // plano para que fiquem no cache offline (sw.js) mesmo sem serem abertas.
+  useEffect(() => {
+    const prefetch = () => {
+      loadPrepaymentPage().catch(() => {})
+      loadCollectionPage().catch(() => {})
+    }
+    if (document.readyState === 'complete') {
+      const id = setTimeout(prefetch, 0)
+      return () => clearTimeout(id)
+    }
+    window.addEventListener('load', prefetch, { once: true })
+    return () => window.removeEventListener('load', prefetch)
+  }, [])
+
   return (
     <>
       <nav className="view-nav" aria-label="Ferramentas">
