@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import FinancingFields from './FinancingFields'
-import { AuthorCredit, FeedbackLink, SiteFooter } from './SiteMeta'
+import { SiteFooter } from './SiteMeta'
 import { brl } from '../format'
 import {
   DEFAULT_FINANCING,
@@ -89,17 +89,9 @@ export default function CollectionPage() {
 
   return (
     <main className="page">
-      <header className="hero">
-        <div className="hero-copy">
-          <h1>Cobrança e vencimento antecipado</h1>
-          <p className="hero-lead">
-            Calcule o total exigível do saldo após parcelas vencidas e não pagas, com o abatimento dos juros futuros e os encargos.
-          </p>
-        </div>
-        <div className="hero-meta">
-          <AuthorCredit />
-          <FeedbackLink />
-        </div>
+      <header className="page-head">
+        <h1>Cobrança e vencimento antecipado</h1>
+        <p className="page-lead">Calcule o total exigível do saldo após parcelas vencidas e não pagas, com o abatimento dos juros futuros e os encargos.</p>
       </header>
 
       <section className="workspace">

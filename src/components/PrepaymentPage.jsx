@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import FinancingFields from './FinancingFields'
-import { AuthorCredit, FeedbackLink, SiteFooter } from './SiteMeta'
+import { SiteFooter } from './SiteMeta'
 import { brl, formatMoneyInput } from '../format'
 import { DEFAULT_FINANCING, PRORATA_HELP, PRORATA_OPTIONS, formatIsoBr, readFinancing } from '../calcShared'
 import { parseMoney } from '../engine/math'
@@ -60,17 +60,9 @@ export default function PrepaymentPage() {
 
   return (
     <main className="page">
-      <header className="hero">
-        <div className="hero-copy">
-          <h1>Antecipação de parcelas</h1>
-          <p className="hero-lead">
-            Antecipe parcelas ou amortize o saldo devedor em uma data. Veja os juros economizados, o novo saldo e a nova tabela.
-          </p>
-        </div>
-        <div className="hero-meta">
-          <AuthorCredit />
-          <FeedbackLink />
-        </div>
+      <header className="page-head">
+        <h1>Antecipação de parcelas</h1>
+        <p className="page-lead">Antecipe parcelas ou amortize o saldo devedor em uma data. Veja os juros economizados, o novo saldo e a nova tabela.</p>
       </header>
 
       <section className="workspace">

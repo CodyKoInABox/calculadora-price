@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useState } from 'react'
+import { useEffect, useId, useReducer } from 'react'
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
 import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import CostsEditor from './components/CostsEditor'
@@ -10,8 +10,7 @@ import CurveEditor from './components/CurveEditor'
 import ResultsPanel from './components/ResultsPanel'
 import ComparePanel from './components/ComparePanel'
 import AbComparePanel from './components/AbComparePanel'
-import { AuthorCredit, FeedbackLink, SiteFooter } from './components/SiteMeta'
-import HelpDialog, { HelpTrigger } from './components/HelpDialog'
+import { SiteFooter } from './components/SiteMeta'
 import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
 import { useCurveEditor } from './hooks/useCurveEditor'
@@ -41,7 +40,6 @@ export default function App() {
     activePreset, balloonEnabled, balloons, extraEffect, scenarioA, scenarioB,
     activeScenario, direction, solveFor, maxPayment, startMonth, costInputs, sacre, trRate
   } = scenario
-  const [helpOpen, setHelpOpen] = useState(false)
   const propertyId = useId()
   const downId = useId()
   const monthsId = useId()
@@ -91,19 +89,9 @@ export default function App() {
 
   return (
     <main className="page">
-      <header className="hero">
-        <div className="hero-copy">
-          <h1>Calculadora PRICE Avançada</h1>
-          <p className="hero-lead">
-            Compare Price e SAC, cenários A vs B (taxa, prazo, entrada e extras), curva interativa — no navegador, sem cadastro.
-          </p>
-        </div>
-        <div className="hero-meta">
-          <AuthorCredit />
-          <HelpTrigger onClick={() => setHelpOpen(true)} />
-          <FeedbackLink />
-        </div>
-        <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <header className="page-head">
+        <h1>Simulador de financiamento</h1>
+        <p className="page-lead">Descubra a parcela, o total pago e os juros. Compare Price e SAC ou dois cenários lado a lado — direto no navegador, sem cadastro.</p>
       </header>
 
       <section className="workspace">
