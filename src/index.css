@@ -100,7 +100,11 @@ p { text-wrap: pretty; }
   border-radius: var(--radius-md);
   background: var(--color-surface-3);
 }
-.view-tabs button {
+.view-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   border: 0;
   background: transparent;
   color: var(--color-muted);
@@ -114,9 +118,9 @@ p { text-wrap: pretty; }
   white-space: nowrap;
   transition: color var(--dur-fast), background var(--dur-fast);
 }
-.view-tabs button:hover { color: var(--color-text); }
+.view-tabs a:hover { color: var(--color-text); }
 .view-tabs .label-short { display: none; }
-.view-tabs button[aria-current='page'] {
+.view-tabs a[aria-current='page'] {
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -806,7 +810,7 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
   .brand { min-height: 52px; }
   .view-nav { padding-bottom: var(--space-2); }
   .view-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
-  .view-tabs button { padding: 7px 6px; }
+  .view-tabs a { padding: 7px 6px; }
   .view-tabs .label-full { display: none; }
   .view-tabs .label-short { display: inline; }
   .icon-btn-label { display: none; }
@@ -1253,8 +1257,9 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md, var(--shadow-sm));
 }
-.more-menu-list button {
+.more-menu-list a {
   display: grid;
+  text-decoration: none;
   gap: 2px;
   text-align: left;
   border: 0;
@@ -1265,9 +1270,9 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
   border-radius: 8px;
   cursor: pointer;
 }
-.more-menu-list button span { font-size: var(--text-xs); color: var(--color-muted); }
-.more-menu-list button:hover,
-.more-menu-list button[aria-current='page'] { background: var(--color-surface-2); }
+.more-menu-list a span { font-size: var(--text-xs); color: var(--color-muted); }
+.more-menu-list a:hover,
+.more-menu-list a[aria-current='page'] { background: var(--color-surface-2); }
 
 .advanced {
   margin: var(--space-2) 0 var(--space-4);

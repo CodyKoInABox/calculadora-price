@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import PageHead from './PageHead'
 import FinancingFields from './FinancingFields'
 import { SiteFooter } from './SiteMeta'
 import { brl } from '../format'
@@ -95,10 +96,7 @@ export default function CollectionPage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Cobrança e vencimento antecipado</h1>
-        <p className="page-lead">Calcule o total exigível do saldo após parcelas vencidas e não pagas, com o abatimento dos juros futuros e os encargos.</p>
-      </header>
+      <PageHead />
 
       <section className="workspace">
         <aside className="panel form-panel">

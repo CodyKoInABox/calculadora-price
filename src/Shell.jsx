@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import ThemeToggle from './components/ThemeToggle'
@@ -6,7 +6,7 @@ import { FeedbackLink, GitHubLink } from './components/SiteMeta'
 import { loadChart } from './useChartLib'
 import { loadExportPdf } from './exportPdfLoader'
 import { BRAND_NAME } from './brand'
-import { HOME_VIEW, VIEWS, mainViews, moreViews, viewFromHash } from './navigation'
+import { HOME_VIEW, VIEWS, mainViews, moreViews, routeFromLocation, viewPath } from './navigation'
 
 // As telas de Antecipação e Cobrança só são baixadas quando abertas.
 const loadPrepaymentPage = () => import('./components/PrepaymentPage')
@@ -30,30 +30,19 @@ const PAGES = {
 }
 const PAGE_LOADERS = [loadPrepaymentPage, loadCollectionPage, loadRateFinderPage, loadRefinancePage, loadRentBuyPage]
 
-const currentView = () => viewFromHash(window.location.hash)
 
-function MoreMenu({ items, view, onSelect }) {
-  const ref = useRef(null)
+function MoreMenu({ items, view }) {
   if (!items.length) return null
   const active = items.some(item => item.id === view)
   return (
-    <details className="more-menu" ref={ref}>
+    <details className="more-menu">
       <summary className={active ? 'active' : undefined}>Mais ferramentas</summary>
-      <div className="more-menu-list" role="list">
+      <div className="more-menu-list">
         {items.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            role="listitem"
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => {
-              ref.current?.removeAttribute('open')
-              onSelect(item.id)
-            }}
-          >
+          <a key={item.id} href={viewPath(item.id)} aria-current={view === item.id ? 'page' : undefined}>
             <strong>{item.label}</strong>
             <span>{item.description}</span>
-          </button>
+          </a>
         ))}
       </div>
     </details>
@@ -73,24 +62,10 @@ function BrandMark() {
 }
 
 export default function Shell() {
-  const [view, setView] = useState(currentView)
+  // Cada tela tem endereço próprio (seo/pages.js); trocar de tela é navegar para ele.
+  const [view] = useState(() => routeFromLocation(window.location).view)
   const [helpOpen, setHelpOpen] = useState(false)
   const Page = PAGES[view]
-
-  useEffect(() => {
-    const onPop = () => setView(currentView())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
-
-  const switchView = next => {
-    const target = VIEWS.find(item => item.id === next)
-    if (!target || target.id === view) return
-    const url = `${window.location.pathname}${target.id === HOME_VIEW ? window.location.search : ''}${target.hash}`
-    window.history.pushState(null, '', url)
-    setView(target.id)
-    window.scrollTo({ top: 0 })
-  }
 
   // Depois que a página terminou de carregar, busca as outras telas em segundo
   // plano para que fiquem no cache offline (sw.js) mesmo sem serem abertas.
@@ -115,11 +90,7 @@ export default function Shell() {
           <a
             className="brand"
             aria-label={`${BRAND_NAME}, início`}
-            href={import.meta.env.BASE_URL}
-            onClick={event => {
-              event.preventDefault()
-              switchView(HOME_VIEW)
-            }}
+            href={viewPath(HOME_VIEW)}
           >
             <BrandMark />
             <span className="brand-name"><span className="brand-word">Calculadora </span><strong>Price</strong> <span className="brand-tag">Avançada</span></span>
@@ -127,20 +98,19 @@ export default function Shell() {
           <nav className="view-nav" aria-label="Ferramentas">
             <div className="view-tabs">
               {mainViews(VIEWS).map(item => (
-                <button
+                <a
                   key={item.id}
-                  type="button"
+                  href={viewPath(item.id)}
                   aria-current={view === item.id ? 'page' : undefined}
                   title={item.description}
                   aria-label={item.label}
-                  onClick={() => switchView(item.id)}
                 >
                   <span className="label-full">{item.label}</span>
                   <span className="label-short">{item.short ?? item.label}</span>
-                </button>
+                </a>
               ))}
             </div>
-            <MoreMenu items={moreViews(VIEWS)} view={view} onSelect={switchView} />
+            <MoreMenu items={moreViews(VIEWS)} view={view} />
           </nav>
           <div className="appbar-actions">
             <HelpTrigger onClick={() => setHelpOpen(true)} />

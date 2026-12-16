@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import PageHead from './PageHead'
 import MoneyField from './MoneyField'
 import { SiteFooter } from './SiteMeta'
 import { brl } from '../format'
@@ -28,10 +29,7 @@ export default function RateFinderPage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Descobrir a taxa de juros</h1>
-        <p className="page-lead">A loja ou o banco ofereceu &quot;N vezes de R$ X&quot;? Informe o preço à vista e as parcelas para ver a taxa embutida ao mês e ao ano, o CET e quanto você paga a mais.</p>
-      </header>
+      <PageHead />
 
       <section className="workspace">
         <aside className="panel form-panel" aria-label="Dados da oferta">
