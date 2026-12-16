@@ -18,7 +18,7 @@ export default function ExtrasEditor({
           <span>Pagamentos pontuais ou amortização recorrente</span>
         </div>
         <label className="switch">
-          <input type="checkbox" checked={enabled} onChange={e => onToggle(e.target.checked)} />
+          <input type="checkbox" aria-label="Pagamentos extras" checked={enabled} onChange={e => onToggle(e.target.checked)} />
           <span className="slider" />
         </label>
       </div>
