@@ -4,9 +4,9 @@ export const GOALS = [
   {
     id: 'simulate',
     label: 'Simular',
-    modes: ['price', 'growing'],
+    modes: ['price', 'sac', 'growing'],
     target: 'price',
-    hint: 'Parcela, total pago e juros de um financiamento, com parcelas fixas ou numa curva que você desenha.'
+    hint: 'Parcela, total pago e juros de um financiamento, com parcelas fixas (Price), decrescentes (SAC) ou numa curva que você desenha.'
   },
   {
     id: 'compare',
