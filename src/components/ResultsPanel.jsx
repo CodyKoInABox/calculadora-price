@@ -6,6 +6,7 @@ import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '..
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
 import { installmentAt, totalOutlay } from '../installment'
+import { labelChart } from '../chartA11y'
 
 // Sem seguros, taxas nem IOF o CET é só a taxa de juros anualizada: mostrar "CET" seria repetir a taxa.
 const hasCostItems = cost => cost.totalCost > 0 || (cost.withheld || 0) > 0
@@ -119,6 +120,8 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
       }
     })
 
+    labelChart(paymentRef.current, 'Evolução dos desembolsos', paymentChartRef.current)
+
     if (breakdownChartRef.current) breakdownChartRef.current.destroy()
     breakdownChartRef.current = new ChartLib(breakdownRef.current, {
       type: 'doughnut',
@@ -141,6 +144,8 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
         }
       }
     })
+
+    labelChart(breakdownRef.current, 'Composição do pagamento', breakdownChartRef.current)
 
     return () => {
       paymentChartRef.current?.destroy()
@@ -320,13 +325,13 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
             <ChartExpandButton onClick={paymentExpand.toggle} expanded={paymentExpand.expanded} />
           </div>
           <div className="chart-wrap">
-            <canvas ref={paymentRef} />
+            <canvas ref={paymentRef} role="img" aria-label="Evolução dos desembolsos" />
           </div>
         </section>
         <section className="panel breakdown">
           <h2 className="panel-title">Composição do pagamento</h2>
           <p className="panel-subtitle">Para onde vai o dinheiro que você paga.</p>
-          <div className="donut-wrap"><canvas ref={breakdownRef} /></div>
+          <div className="donut-wrap"><canvas ref={breakdownRef} role="img" aria-label="Composição do pagamento" /></div>
           <div className="legend">
             <div className="legend-line"><span><i className="swatch swatch-principal" aria-hidden="true" />Principal financiado</span><strong>{brl.format(result.principal)}</strong></div>
             <div className="legend-line"><span><i className="swatch swatch-interest" aria-hidden="true" />Juros</span><strong>{brl.format(result.totalInterest)}</strong></div>
