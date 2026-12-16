@@ -5,6 +5,7 @@ import { brl, formatInstallmentMonth, monthCashOut } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import CompareMetricsTable from './CompareMetricsTable'
 import StartMonthPicker from './StartMonthPicker.jsx'
+import { labelChart } from '../chartA11y'
 
 function totalPaid(result) {
   return result.down + result.totalRegular + result.totalBalloon
@@ -128,6 +129,8 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         }
       }
     })
+
+    labelChart(chartRef.current, 'Evolução lado a lado: Price e SAC', chartInstance.current)
 
     return () => {
       chartInstance.current?.destroy()
@@ -271,7 +274,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           <ChartExpandButton onClick={expand.toggle} expanded={expand.expanded} />
         </div>
         <div className="chart-wrap">
-          <canvas ref={chartRef} />
+          <canvas ref={chartRef} role="img" aria-label="Evolução lado a lado: Price e SAC" />
         </div>
       </section>
 

@@ -3,6 +3,7 @@ import useChartLib from '../useChartLib'
 import { applyChartDefaults, chartTheme, useColorScheme } from '../chartTheme'
 import { brl, percentAa } from '../format'
 import { installmentAt, totalOutlay } from '../installment'
+import { labelChart } from '../chartA11y'
 
 // Parcelas e total pago com seguros e taxas, como no resultado principal.
 const withCost = item => ({ ...item.result, cost: item.cost })
@@ -69,6 +70,7 @@ export default function MultiComparePanel({ items, onClose }) {
         }
       }
     })
+    labelChart(canvas, 'Saldo devedor dos cenários salvos', chart)
     return () => chart.destroy()
   }, [items, ChartLib, scheme])
 
@@ -118,7 +120,7 @@ export default function MultiComparePanel({ items, onClose }) {
             </table>
           </div>
           <div className="multi-chart">
-            <canvas ref={canvasRef} />
+            <canvas ref={canvasRef} role="img" aria-label="Saldo devedor dos cenários salvos" />
           </div>
         </>
       )}
