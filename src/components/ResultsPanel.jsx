@@ -7,11 +7,13 @@ import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useCha
 import StartMonthPicker from './StartMonthPicker.jsx'
 import { installmentAt, totalOutlay } from '../installment'
 
+// Sem seguros, taxas nem IOF o CET é só a taxa de juros anualizada: mostrar "CET" seria repetir a taxa.
+const hasCostItems = cost => cost.totalCost > 0 || (cost.withheld || 0) > 0
+
 function cetNote(cost) {
   const contract = percentAa(cost.contractAnnual)
-  if (cost.totalCost <= 0 && !(cost.withheld > 0)) return `Sem seguros ou taxas. Contratada: ${contract}`
   const spread = number.format((cost.cetAnnual - cost.contractAnnual) * 100)
-  return `Contratada: ${contract} · +${spread} p.p. por seguros e taxas`
+  return `Contratada: ${contract} · +${spread} p.p. por seguros, taxas e IOF`
 }
 
 function chargesBreakdown(item) {
@@ -223,7 +225,15 @@ export default function ResultsPanel({ result, mode, sacre = false, income = 0, 
     note: interestShare ? `${interestShare}% do valor financiado` : undefined
   })
   if (result.cost && Number.isFinite(result.cost.cetAnnual)) {
-    stats.push({ label: 'CET', value: percentAa(result.cost.cetAnnual), note: cetNote(result.cost), accent: true })
+    if (hasCostItems(result.cost)) {
+      stats.push({ label: 'CET', value: percentAa(result.cost.cetAnnual), note: cetNote(result.cost), accent: true })
+    } else {
+      stats.push({
+        label: 'Taxa ao ano',
+        value: percentAa(result.cost.contractAnnual),
+        note: 'Sem seguros nem taxas, o CET é igual. Inclua-os em Opções avançadas para ver o custo real.'
+      })
+    }
   }
 
   // O valor calculado no modo inverso já é o destaque; não repete aqui.
