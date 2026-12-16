@@ -65,12 +65,12 @@ export const HELP_SECTIONS = [
         text: 'Você desenha se as parcelas sobem ou descem no prazo. Os presets (Crescente, Sobe e desce, Rápido → suave, Suave → rápido) são pontos de partida. O financiamento sempre quita o saldo no prazo.'
       },
       {
-        term: 'Price × SAC',
+        term: 'Price ou SAC? (Price × SAC)',
         text: 'Compara as duas tabelas com o mesmo valor, taxa e prazo. Na SAC, a amortização é igual todo mês, então a primeira parcela é maior e os juros totais costumam ser menores.'
       },
       {
-        term: 'A vs B',
-        text: 'Compara dois cenários independentes, cada um com entrada, prazo, juros e extras próprios. "Copiar A → B" duplica o cenário A.'
+        term: 'Comparar propostas (A vs B)',
+        text: 'Compara duas propostas, ou cenários independentes, cada um com entrada, prazo, juros e extras próprios. "Copiar A → B" duplica o cenário A.'
       },
       {
         term: 'SACRE',
