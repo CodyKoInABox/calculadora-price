@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 import useChartLib from '../useChartLib'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
@@ -13,6 +13,7 @@ function cetNote(cost) {
 
 export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
+  const summaryTitleId = useId()
   const paymentRef = useRef(null)
   const breakdownRef = useRef(null)
   const paymentChartRef = useRef(null)
@@ -145,93 +146,95 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   const totalPaid = result.down + result.totalRegular + result.totalBalloon
   const termReduced = result.extraEffect === 'term' && result.effectiveMonths < result.months
   const floorMonths = result.schedule.filter(row => row.interestFloorApplied).length
-  let inverseNote = null
+  const firstPayment = result.schedule[0]?.payment || 0
+  const lastPayment = result.schedule[result.schedule.length - 1]?.payment || 0
+  const paymentVaries = mode === 'growing' || result.totalCorrection > 0 || Math.abs(firstPayment - lastPayment) >= 0.05
+  const termLabel = termReduced
+    ? `${result.effectiveMonths} meses (era ${result.months})`
+    : `${result.months} meses`
+  const systemLabel = mode === 'growing' ? 'curva livre' : result.totalCorrection > 0 ? 'SACRE' : 'Tabela Price'
+  const paymentValue = paymentVaries
+    ? `${brl.format(firstPayment)} → ${brl.format(lastPayment)}`
+    : brl.format(firstPayment)
+  const interestShare = result.principal > 0 ? number.format((result.totalInterest / result.principal) * 100) : null
+
+  let hero
   if (result.solved === 'principal') {
-    inverseNote = `Ajustado para parcela regular máx. ≤ ${brl.format(result.targetPayment)} (quanto financiar).`
+    hero = {
+      label: 'Você pode comprar um bem de até',
+      value: brl.format(result.property),
+      sub: `Com parcela regular de até ${brl.format(result.targetPayment)} em ${termLabel}`
+    }
   } else if (result.solved === 'down') {
-    inverseNote = `Ajustado para parcela regular máx. ≤ ${brl.format(result.targetPayment)} (entrada mínima).`
+    hero = {
+      label: 'Entrada mínima',
+      value: brl.format(result.down),
+      sub: `Para parcela regular de até ${brl.format(result.targetPayment)} em ${termLabel}`
+    }
+  } else {
+    hero = {
+      label: paymentVaries ? 'Primeira parcela' : 'Parcela mensal',
+      value: brl.format(firstPayment),
+      sub: paymentVaries
+        ? `Última: ${brl.format(lastPayment)} · ${termLabel} · ${systemLabel}`
+        : `${termLabel} · ${systemLabel}`
+    }
   }
+
+  const stats = []
+  if (result.solved) stats.push({ label: 'Parcela', value: paymentValue })
+  stats.push({ label: 'Total pago', value: brl.format(totalPaid), note: 'Entrada + parcelas + extras' })
+  stats.push({
+    label: 'Juros totais',
+    value: brl.format(result.totalInterest),
+    note: interestShare ? `${interestShare}% do valor financiado` : undefined
+  })
+  if (result.cost && Number.isFinite(result.cost.cetAnnual)) {
+    stats.push({ label: 'CET', value: percentAa(result.cost.cetAnnual), note: cetNote(result.cost), accent: true })
+  }
+
+  const details = [
+    { label: 'Valor financiado', value: brl.format(result.principal) },
+    { label: result.solved === 'down' ? 'Entrada mínima' : 'Entrada', value: brl.format(result.down) }
+  ]
+  if (result.solved === 'principal') details.push({ label: 'Valor do bem', value: brl.format(result.property) })
+  if (!result.solved && paymentVaries) details.push({ label: 'Última parcela', value: brl.format(lastPayment) })
+  details.push({ label: 'Prazo', value: termLabel })
+  if (result.totalBalloon > 0) details.push({ label: 'Pagamentos extras', value: brl.format(result.totalBalloon) })
+  if (result.cost && result.cost.totalCost > 0) details.push({ label: 'Seguros e taxas', value: brl.format(result.cost.totalCost) })
+  if (result.totalCorrection > 0) details.push({ label: 'Correção TR acumulada', value: brl.format(result.totalCorrection) })
 
   return (
     <>
-      <section className="panel summary">
-        <div className="summary-top">
-          <div>
-            <h2 className="panel-title">Resumo da simulação</h2>
-            <p className="panel-subtitle tight">
-              {inverseNote || 'Visão geral do fluxo de pagamento.'}
-            </p>
+      <section className="panel summary" aria-labelledby={summaryTitleId}>
+        <h2 id={summaryTitleId} className="sr-only">Resumo da simulação</h2>
+        <div className="summary-hero">
+          <div className="summary-hero-main">
+            <span className="summary-hero-label">{hero.label}</span>
+            <strong className="summary-hero-value">{hero.value}</strong>
+            <span className="summary-hero-sub">{hero.sub}</span>
           </div>
-          <div className="status">Saldo liquidado</div>
+          <div className="status" role="status"><span aria-hidden="true">✓</span> Saldo liquidado</div>
         </div>
-        <div className="cards">
-          {result.solved === 'down' && (
-            <div className="metric">
-              <span>Entrada mínima</span>
-              <strong>{brl.format(result.down)}</strong>
-              <small>Para parcela regular ≤ {brl.format(result.targetPayment)}</small>
+
+        <div className="stat-grid">
+          {stats.map(stat => (
+            <div key={stat.label} className={`stat${stat.accent ? ' stat-accent' : ''}`}>
+              <span className="stat-label">{stat.label}</span>
+              <strong className="stat-value">{stat.value}</strong>
+              {stat.note && <small className="stat-note">{stat.note}</small>}
             </div>
-          )}
-          {result.solved === 'principal' && (
-            <div className="metric">
-              <span>Valor total</span>
-              <strong>{brl.format(result.property)}</strong>
-              <small>Entrada {brl.format(result.down)} + financiado</small>
-            </div>
-          )}
-          <div className="metric">
-            <span>Valor financiado</span>
-            <strong>{brl.format(result.principal)}</strong>
-            <small>{result.solved === 'down' ? 'Valor − entrada mínima' : 'Após entrada'}</small>
-          </div>
-          <div className="metric">
-            <span>Primeira parcela regular</span>
-            <strong>{brl.format(result.schedule[0]?.payment || 0)}</strong>
-            <small>{mode === 'growing' ? 'Parcela inicial ajustada' : result.totalCorrection > 0 ? 'SACRE: reajusta a cada 12 meses' : 'Parcela mensal Price'}</small>
-          </div>
-          <div className="metric">
-            <span>Última parcela regular</span>
-            <strong>{brl.format(result.schedule[result.schedule.length - 1]?.payment || 0)}</strong>
-            <small>Sem considerar pagamento extra</small>
-          </div>
-          <div className="metric">
-            <span>{termReduced ? 'Prazo efetivo' : 'Total pago'}</span>
-            <strong>
-              {termReduced
-                ? `${result.months} → ${result.effectiveMonths} meses`
-                : brl.format(totalPaid)}
-            </strong>
-            <small>{termReduced ? 'Contratado → liquidado' : 'Entrada + parcelas regulares + extras'}</small>
-          </div>
-          {termReduced && (
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(totalPaid)}</strong>
-              <small>Entrada + parcelas regulares + extras</small>
-            </div>
-          )}
-          {result.cost && Number.isFinite(result.cost.cetAnnual) && (
-            <div className="metric metric-cet">
-              <span>CET (custo efetivo total)</span>
-              <strong>{percentAa(result.cost.cetAnnual)}</strong>
-              <small>{cetNote(result.cost)}</small>
-            </div>
-          )}
-          {result.cost && result.cost.totalCost > 0 && (
-            <div className="metric">
-              <span>Seguros e taxas</span>
-              <strong>{brl.format(result.cost.totalCost)}</strong>
-              <small>Iniciais, MIP, DFI e administração</small>
-            </div>
-          )}
-          {result.totalCorrection > 0 && (
-            <div className="metric">
-              <span>Correção TR acumulada</span>
-              <strong>{brl.format(result.totalCorrection)}</strong>
-              <small>Incorporada ao saldo mês a mês</small>
-            </div>
-          )}
+          ))}
         </div>
+
+        <dl className="summary-details">
+          {details.map(item => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
         {result.curveFloorApplied && (
           <div className="curve-warning" role="status">
             <strong>Curva ajustada pelo piso de juros</strong>
