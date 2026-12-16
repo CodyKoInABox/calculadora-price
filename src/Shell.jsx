@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import App from './App'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import { FeedbackLink, GitHubLink } from './components/SiteMeta'
 import { loadChart } from './useChartLib'
 import { loadExportPdf } from './exportPdfLoader'
 import { BRAND_NAME } from './brand'
+import { HOME_VIEW, VIEWS, mainViews, moreViews, viewFromHash } from './navigation'
 
 // As telas de Antecipação e Cobrança só são baixadas quando abertas.
 const loadPrepaymentPage = () => import('./components/PrepaymentPage')
@@ -12,15 +13,41 @@ const loadCollectionPage = () => import('./components/CollectionPage')
 const PrepaymentPage = lazy(loadPrepaymentPage)
 const CollectionPage = lazy(loadCollectionPage)
 
-const VIEWS = [
-  { id: 'calculadora', hash: '', label: 'Financiamento' },
-  { id: 'antecipacao', hash: '#antecipacao', label: 'Antecipação' },
-  { id: 'cobranca', hash: '#cobranca', label: 'Cobrança' }
-]
+// Página → componente (as que não são o simulador). Páginas novas entram aqui e em navigation.js.
+const PAGES = {
+  antecipacao: PrepaymentPage,
+  cobranca: CollectionPage
+}
+const PAGE_LOADERS = [loadPrepaymentPage, loadCollectionPage]
 
-function viewFromHash() {
-  const match = VIEWS.find(view => view.hash && view.hash === window.location.hash)
-  return match ? match.id : 'calculadora'
+const currentView = () => viewFromHash(window.location.hash)
+
+function MoreMenu({ items, view, onSelect }) {
+  const ref = useRef(null)
+  if (!items.length) return null
+  const active = items.some(item => item.id === view)
+  return (
+    <details className="more-menu" ref={ref}>
+      <summary className={active ? 'active' : undefined}>Mais ferramentas</summary>
+      <div className="more-menu-list" role="list">
+        {items.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            role="listitem"
+            aria-current={view === item.id ? 'page' : undefined}
+            onClick={() => {
+              ref.current?.removeAttribute('open')
+              onSelect(item.id)
+            }}
+          >
+            <strong>{item.label}</strong>
+            <span>{item.description}</span>
+          </button>
+        ))}
+      </div>
+    </details>
+  )
 }
 
 function BrandMark() {
@@ -36,11 +63,12 @@ function BrandMark() {
 }
 
 export default function Shell() {
-  const [view, setView] = useState(viewFromHash)
+  const [view, setView] = useState(currentView)
   const [helpOpen, setHelpOpen] = useState(false)
+  const Page = PAGES[view]
 
   useEffect(() => {
-    const onPop = () => setView(viewFromHash())
+    const onPop = () => setView(currentView())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -48,7 +76,7 @@ export default function Shell() {
   const switchView = next => {
     const target = VIEWS.find(item => item.id === next)
     if (!target || target.id === view) return
-    const url = `${window.location.pathname}${target.id === 'calculadora' ? window.location.search : ''}${target.hash}`
+    const url = `${window.location.pathname}${target.id === HOME_VIEW ? window.location.search : ''}${target.hash}`
     window.history.pushState(null, '', url)
     setView(target.id)
     window.scrollTo({ top: 0 })
@@ -58,8 +86,7 @@ export default function Shell() {
   // plano para que fiquem no cache offline (sw.js) mesmo sem serem abertas.
   useEffect(() => {
     const prefetch = () => {
-      loadPrepaymentPage().catch(() => {})
-      loadCollectionPage().catch(() => {})
+      for (const load of PAGE_LOADERS) load().catch(() => {})
       loadChart().catch(() => {})
       loadExportPdf().catch(() => {})
     }
@@ -81,7 +108,7 @@ export default function Shell() {
             href={import.meta.env.BASE_URL}
             onClick={event => {
               event.preventDefault()
-              switchView('calculadora')
+              switchView(HOME_VIEW)
             }}
           >
             <BrandMark />
@@ -89,17 +116,21 @@ export default function Shell() {
           </a>
           <nav className="view-nav" aria-label="Ferramentas">
             <div className="view-tabs">
-              {VIEWS.map(item => (
+              {mainViews(VIEWS).map(item => (
                 <button
                   key={item.id}
                   type="button"
                   aria-current={view === item.id ? 'page' : undefined}
+                  title={item.description}
+                  aria-label={item.label}
                   onClick={() => switchView(item.id)}
                 >
-                  {item.label}
+                  <span className="label-full">{item.label}</span>
+                  <span className="label-short">{item.short ?? item.label}</span>
                 </button>
               ))}
             </div>
+            <MoreMenu items={moreViews(VIEWS)} view={view} onSelect={switchView} />
           </nav>
           <div className="appbar-actions">
             <HelpTrigger onClick={() => setHelpOpen(true)} />
@@ -110,10 +141,9 @@ export default function Shell() {
       </header>
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Suspense fallback={<p className="view-loading" role="status">Carregando…</p>}>
-        {view === 'antecipacao' && <PrepaymentPage />}
-        {view === 'cobranca' && <CollectionPage />}
+        {Page && <Page />}
       </Suspense>
-      {view === 'calculadora' && <App />}
+      {view === HOME_VIEW && <App />}
     </>
   )
 }

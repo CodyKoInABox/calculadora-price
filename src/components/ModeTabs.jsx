@@ -1,36 +1,51 @@
-const TABS = [
-  { id: 'simulate', label: 'Simular', modes: ['price', 'growing'], target: 'price' },
-  { id: 'compare', label: 'Price × SAC', modes: ['compare'], target: 'compare' },
-  { id: 'ab', label: 'A vs B', modes: ['ab'], target: 'ab' }
+// O que a pessoa quer fazer no simulador. "Simular" é o padrão; as comparações
+// ficam ao lado, com nomes que dizem o que cada uma responde.
+export const GOALS = [
+  {
+    id: 'simulate',
+    label: 'Simular',
+    modes: ['price', 'growing'],
+    target: 'price',
+    hint: 'Parcela, total pago e juros de um financiamento, com parcelas fixas ou numa curva que você desenha.'
+  },
+  {
+    id: 'compare',
+    label: 'Price ou SAC?',
+    modes: ['compare'],
+    target: 'compare',
+    hint: 'O mesmo financiamento com parcelas fixas (Price) e decrescentes (SAC): veja qual sai mais barato.'
+  },
+  {
+    id: 'ab',
+    label: 'Comparar propostas',
+    modes: ['ab'],
+    target: 'ab',
+    hint: 'Duas ofertas lado a lado (bancos, prazos ou taxas diferentes), cada uma com seus dados.'
+  }
 ]
 
-const HINTS = {
-  simulate: 'Uma simulação: parcela, total pago, juros e tabela mês a mês.',
-  compare: 'Mesmo bem, taxa e prazo nos dois sistemas: veja qual sai mais barato.',
-  ab: 'Duas propostas independentes, cada uma com entrada, prazo, taxa e extras próprios.'
-}
-
-/** Escolhe o tipo de análise: simulação simples, Price × SAC ou dois cenários. */
+/** Escolhe o objetivo: simular, decidir entre Price e SAC ou comparar duas propostas. */
 export default function ModeTabs({ mode, onSelect }) {
-  const current = TABS.find(tab => tab.modes.includes(mode)) ?? TABS[0]
+  const current = GOALS.find(goal => goal.modes.includes(mode)) ?? GOALS[0]
   return (
     <div className="mode-bar">
-      <div className="mode-tabs" role="group" aria-label="Tipo de análise">
-        {TABS.map(tab => (
+      <span className="mode-label" id="mode-tabs-label">O que você quer fazer?</span>
+      <div className="mode-tabs" role="group" aria-labelledby="mode-tabs-label">
+        {GOALS.map(goal => (
           <button
-            key={tab.id}
+            key={goal.id}
             type="button"
-            className={tab === current ? 'active' : ''}
-            aria-pressed={tab === current}
+            className={goal === current ? 'active' : ''}
+            aria-pressed={goal === current}
             onClick={() => {
-              if (tab !== current) onSelect(tab.target)
+              if (goal !== current) onSelect(goal.target)
             }}
           >
-            {tab.label}
+            {goal.label}
           </button>
         ))}
       </div>
-      <p className="mode-hint">{HINTS[current.id]}</p>
+      <p className="mode-hint">{current.hint}</p>
     </div>
   )
 }
