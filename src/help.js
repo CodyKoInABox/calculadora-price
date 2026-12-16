@@ -218,6 +218,10 @@ export const HELP_SECTIONS = [
       {
         term: 'Portabilidade ou refinanciamento',
         text: 'Em "Mais ferramentas". Informe o saldo devedor de hoje, o prazo restante e os juros do contrato atual, e a taxa e o prazo da proposta. Mostra a nova parcela, o total que ainda falta pagar nos dois casos (com os custos à vista somados à proposta), em quantos meses a diferença das parcelas paga esses custos e o CET da proposta. Custos podem ser pagos à vista ou somados ao novo saldo. Em "Mais opções": correção do saldo (a mesma nos dois contratos) e o rendimento do seu dinheiro, para ver a economia em valor de hoje. Prazo maior baixa a parcela mas pode custar mais no total.'
+      },
+      {
+        term: 'Alugar ou comprar?',
+        text: 'Em "Mais ferramentas". Compara, depois do número de anos escolhido, o patrimônio de quem compra financiado (imóvel valorizado − saldo devedor + o que investiu) com o de quem aluga e investe a entrada, os custos de compra e, todo mês, a diferença entre parcela e aluguel (investe quem gasta menos no mês). Aluguel reajustado uma vez por ano; valorização e rendimento (já sem IR) são taxas anuais constantes. Custo de venda, seguros do financiamento, IPTU e condomínio não entram, a não ser em "Custos de quem compra". O resultado depende muito das premissas, então teste outras.'
       }
     ]
   },
