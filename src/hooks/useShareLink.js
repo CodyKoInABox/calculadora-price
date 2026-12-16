@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildStateShareUrl } from './useUrlStateSync'
+import { BRAND_NAME, SHARE_TEXT } from '../brand'
 
 export const SHARE_COPIED_MS = 2000
 
@@ -30,7 +31,7 @@ export function useShareLink(state) {
     }
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'Calculadora PRICE', url })
+        await navigator.share({ title: BRAND_NAME, text: SHARE_TEXT, url })
         return
       } catch (err) {
         if (err?.name === 'AbortError') return

@@ -1,6 +1,6 @@
-# Calculadora PRICE Avançada
+# Calculadora Price Avançada
 
-Simulador **gratuito** e **open source** (MIT) de financiamento pela Tabela Price — com curva interativa de parcelas e balões.
+Simulador **gratuito** e **open source** (MIT) de financiamento pela Tabela Price, com o que as calculadoras comuns não têm: **curva de parcelas editável**, balões em meses escolhidos e comparações Price × SAC e entre propostas.
 
 **Usar online:** https://CodyKoInABox.github.io/calculadora-price/
 
