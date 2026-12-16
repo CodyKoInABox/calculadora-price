@@ -3,6 +3,8 @@ import App from './App'
 import PrepaymentPage from './components/PrepaymentPage'
 import CollectionPage from './components/CollectionPage'
 
+import { loadExportPdf } from './exportPdfLoader'
+
 const VIEWS = [
   { id: 'calculadora', hash: '', label: 'Financiamento' },
   { id: 'antecipacao', hash: '#antecipacao', label: 'Antecipação' },
@@ -30,6 +32,20 @@ export default function Shell() {
     window.history.pushState(null, '', url)
     setView(target.id)
   }
+
+  // Depois do load, busca o gerador de PDF em segundo plano para que ele fique
+  // no cache offline (sw.js) e a exportação funcione sem rede.
+  useEffect(() => {
+    const prefetch = () => {
+      loadExportPdf().catch(() => {})
+    }
+    if (document.readyState === 'complete') {
+      const id = setTimeout(prefetch, 0)
+      return () => clearTimeout(id)
+    }
+    window.addEventListener('load', prefetch, { once: true })
+    return () => window.removeEventListener('load', prefetch)
+  }, [])
 
   return (
     <>
