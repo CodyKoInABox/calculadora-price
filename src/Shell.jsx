@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import App from './App'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
+import ThemeToggle from './components/ThemeToggle'
 import { FeedbackLink, GitHubLink } from './components/SiteMeta'
 import { loadChart } from './useChartLib'
 import { loadExportPdf } from './exportPdfLoader'
@@ -140,6 +141,7 @@ export default function Shell() {
           </nav>
           <div className="appbar-actions">
             <HelpTrigger onClick={() => setHelpOpen(true)} />
+            <ThemeToggle />
             <FeedbackLink variant="icon" />
             <GitHubLink />
           </div>
