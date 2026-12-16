@@ -3,6 +3,9 @@ const SCOPE = self.registration.scope
 
 // Matches Vite build output such as /calculadora-price/assets/index-AbCd1234.js
 const BUILD_ASSET = /assets\/[\w.-]+-[\w-]{8}\.\w+/g
+// Dynamic import() of lazy chunks is emitted relative to the importing file,
+// e.g. import(`./charts-Ca2NGGVf.js`) inside assets/index-*.js.
+const RELATIVE_CHUNK = /\.\/[\w.-]+-[\w-]{8}\.js/g
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -24,8 +27,11 @@ self.addEventListener('activate', event => {
 })
 
 // Refs are resolved against the scope, so both "assets/x" and "/calculadora-price/assets/x" work.
-function assetRefs(text) {
-  return [...text.matchAll(BUILD_ASSET)].map(match => new URL(match[0], SCOPE).href)
+// Relative refs ("./x.js") are resolved against the URL of the file that contains them.
+function assetRefs(text, base = SCOPE) {
+  const refs = [...text.matchAll(BUILD_ASSET)].map(match => new URL(match[0], SCOPE).href)
+  for (const match of text.matchAll(RELATIVE_CHUNK)) refs.push(new URL(match[0], base).href)
+  return refs
 }
 
 // Build assets are cached on demand and keep their hashed names, so files from
@@ -46,7 +52,7 @@ async function pruneStaleAssets(pageResponse) {
       const response = await fetch(url, { cache: 'no-cache' })
       if (!response.ok) return
       const type = response.headers.get('content-type') || ''
-      if (/javascript|css/.test(type)) queue.push(...assetRefs(await response.text()))
+      if (/javascript|css/.test(type)) queue.push(...assetRefs(await response.text(), url))
     }
     if (keep.size <= 3) return
     const assetsPath = new URL('assets/', SCOPE).pathname

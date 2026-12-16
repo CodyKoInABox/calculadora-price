@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import Chart from '../charts'
+import useChartLib from '../useChartLib'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -12,6 +12,7 @@ function cetNote(cost) {
 }
 
 export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+  const ChartLib = useChartLib()
   const paymentRef = useRef(null)
   const breakdownRef = useRef(null)
   const paymentChartRef = useRef(null)
@@ -21,9 +22,10 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
 
   useEffect(() => {
     if (!result || result.error) return
+    if (!ChartLib) return
 
     if (paymentChartRef.current) paymentChartRef.current.destroy()
-    paymentChartRef.current = new Chart(paymentRef.current, {
+    paymentChartRef.current = new ChartLib(paymentRef.current, {
       type: 'line',
       data: {
         labels: result.schedule.map(r => `M${r.month}`),
@@ -100,7 +102,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
     })
 
     if (breakdownChartRef.current) breakdownChartRef.current.destroy()
-    breakdownChartRef.current = new Chart(breakdownRef.current, {
+    breakdownChartRef.current = new ChartLib(breakdownRef.current, {
       type: 'doughnut',
       data: {
         labels: ['Principal', 'Juros', 'Entrada'],
@@ -128,7 +130,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
       paymentChartRef.current = null
       breakdownChartRef.current = null
     }
-  }, [result])
+  }, [result, ChartLib])
 
   if (!result || result.error) {
     return (
