@@ -145,9 +145,10 @@ describe('TR correction on SACRE', () => {
     expect(sacre.schedule.at(-1).balance).toBeCloseTo(0, 6)
   })
 
-  it('is rejected outside SACRE', () => {
-    expect(run({ mode: 'price', correctionRate: tr }).error).toMatch(/SACRE/)
-    expect(run({ mode: 'sac', correctionRate: tr }).error).toMatch(/SACRE/)
+  it('is accepted in Price and SAC but rejected in Curva', () => {
+    expect(run({ mode: 'price', correctionRate: tr }).error).toBeUndefined()
+    expect(run({ mode: 'sac', correctionRate: tr }).error).toBeUndefined()
+    expect(run({ mode: 'growing', correctionRate: tr }).error).toMatch(/Price, SAC e SACRE/)
   })
 
   it('rejects negative correction', () => {

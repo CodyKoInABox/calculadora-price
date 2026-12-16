@@ -54,7 +54,7 @@ const r = simulateFinancing({
   balloons: new Map(),
   curveControls: [...curvePresets.linear],
   extraEffect: 'payment',
-  correctionRate: 0 // TR mensal, só para mode 'sacre'
+  correctionRate: 0 // correção mensal (TR/IPCA) para 'price', 'sac' ou 'sacre'
 })
 \`\`\`
 
