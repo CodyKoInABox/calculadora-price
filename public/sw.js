@@ -1,6 +1,9 @@
 const CACHE = 'calculadora-price-v1'
 const SCOPE = self.registration.scope
 
+// Matches Vite build output such as /calculadora-price/assets/index-AbCd1234.js
+const BUILD_ASSET = /assets\/[\w.-]+-[\w-]{8}\.\w+/g
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches
@@ -15,9 +18,48 @@ self.addEventListener('activate', event => {
     caches
       .keys()
       .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(() => pruneStaleAssets())
       .then(() => self.clients.claim())
   )
 })
+
+// Refs are resolved against the scope, so both "assets/x" and "/calculadora-price/assets/x" work.
+function assetRefs(text) {
+  return [...text.matchAll(BUILD_ASSET)].map(match => new URL(match[0], SCOPE).href)
+}
+
+// Build assets are cached on demand and keep their hashed names, so files from
+// older deploys would pile up forever. Remove cached build assets that the
+// current version (page HTML plus the assets it references, e.g. the solver
+// worker) no longer uses. Any network failure aborts the cleanup and leaves the
+// cache as is, so offline use keeps working.
+async function pruneStaleAssets(pageResponse) {
+  try {
+    const page = pageResponse ?? (await fetch(SCOPE, { cache: 'no-cache' }))
+    if (!page.ok || page.redirected) return
+    const keep = new Set([SCOPE, `${SCOPE}manifest.webmanifest`, `${SCOPE}icon.svg`])
+    const queue = assetRefs(await page.text())
+    while (queue.length) {
+      const url = queue.pop()
+      if (keep.has(url)) continue
+      keep.add(url)
+      const response = await fetch(url, { cache: 'no-cache' })
+      if (!response.ok) return
+      const type = response.headers.get('content-type') || ''
+      if (/javascript|css/.test(type)) queue.push(...assetRefs(await response.text()))
+    }
+    if (keep.size <= 3) return
+    const assetsPath = new URL('assets/', SCOPE).pathname
+    const cache = await caches.open(CACHE)
+    for (const request of await cache.keys()) {
+      const url = new URL(request.url)
+      if (url.origin !== self.location.origin || !url.pathname.startsWith(assetsPath)) continue
+      if (!keep.has(url.href)) await cache.delete(request)
+    }
+  } catch {
+    // Offline or unreachable: keep everything so the app still works offline.
+  }
+}
 
 self.addEventListener('fetch', event => {
   const request = event.request
@@ -27,8 +69,16 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone()
-          caches.open(CACHE).then(cache => cache.put(SCOPE, copy))
+          if (response.ok) {
+            const copy = response.clone()
+            const forPrune = response.clone()
+            event.waitUntil(
+              caches
+                .open(CACHE)
+                .then(cache => cache.put(SCOPE, copy))
+                .then(() => pruneStaleAssets(forPrune))
+            )
+          }
           return response
         })
         .catch(() => caches.match(SCOPE))
