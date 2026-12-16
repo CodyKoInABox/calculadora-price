@@ -172,11 +172,10 @@ describe('simulateFinancing — Price tradicional', () => {
     const r = runSim({ property: 300_000, down: 60_000, months, rate })
 
     expect(r.error).toBeUndefined()
-    for (const row of r.schedule.slice(0, -1)) {
-      expect(row.payment).toBeCloseTo(expected, 2)
+    // Every installment, including the last, is within one cent of the closed form.
+    for (const row of r.schedule) {
+      expect(Math.abs(row.payment - expected)).toBeLessThanOrEqual(0.01 + 1e-9)
     }
-    // last row may absorb residual; still near Price
-    expect(r.schedule.at(-1).payment).toBeCloseTo(expected, 0)
   })
 
   it('liquidates balance to ~0', () => {
@@ -854,11 +853,12 @@ describe('exact cent regressions', () => {
       balloon: 0,
       balance: 84_151.39
     })
+    // The last installment no longer absorbs the accumulated cent rounding.
     expect(result.schedule.at(-1)).toEqual({
       month: 12,
-      payment: 8_884.85,
+      payment: 8_884.88,
       interest: 87.97,
-      amortization: 8_796.88,
+      amortization: 8_796.91,
       balloon: 0,
       balance: 0
     })
@@ -939,14 +939,14 @@ describe('exact cent regressions', () => {
 
     expect(result.schedule[5]).toEqual({
       month: 6,
-      payment: 8_884.88,
+      payment: 8_884.87,
       interest: 597.79,
-      amortization: 18_287.09,
+      amortization: 18_287.08,
       balloon: 10_000,
-      balance: 41_492.09
+      balance: 41_492.11
     })
     expect(result.schedule[6].payment).toBe(7_159.39)
-    expect(result.schedule.at(-1).payment).toBe(7_159.42)
+    expect(result.schedule.at(-1).payment).toBe(7_159.40)
     expect(result.totalInterest).toBe(6_265.65)
     expect(result.totalRegular).toBe(96_265.65)
     expect(result.totalBalloon).toBe(10_000)
@@ -966,7 +966,8 @@ describe('exact cent regressions', () => {
       curveControls: [...curvePresets.linear]
     })
 
-    expect(inverse.principal).toBe(100_000.02)
+    // 100 000,02 now has one installment of 8 884,89 (cent adjustment), above the target.
+    expect(inverse.principal).toBe(100_000.01)
     expect(inverse.maxPayment).toBe(8_884.88)
     assertCentLedger(inverse)
 

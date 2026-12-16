@@ -85,7 +85,8 @@ describe('engine invariants (property-based)', () => {
         const r = simulateFinancing(build(input))
         const flat = r.schedule.slice(0, -1)
         for (const row of flat) {
-          expect(Math.abs(row.payment - flat[0].payment)).toBeLessThanOrEqual(0.02)
+          // Compared in cents: a 2-cent difference is 0.020000000000000018 in floats.
+          expect(Math.abs(Math.round(row.payment * 100) - Math.round(flat[0].payment * 100))).toBeLessThanOrEqual(2)
         }
       }),
       { numRuns: RUNS }
