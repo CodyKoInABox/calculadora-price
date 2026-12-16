@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -17,6 +18,7 @@ function prazoLabel(result) {
 
 export default function ComparePanel({ price, sac, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
+  const scheme = useColorScheme()
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const getChart = useCallback(() => chartInstance.current, [])
@@ -25,6 +27,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
   useEffect(() => {
     if (!price?.schedule || !sac?.schedule) return
     if (!ChartLib) return
+    const t = applyChartDefaults(ChartLib)
 
     if (chartInstance.current) chartInstance.current.destroy()
     const len = Math.max(price.schedule.length, sac.schedule.length)
@@ -43,8 +46,8 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Desembolso total Price',
             data: series(price.schedule, monthCashOut),
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.08)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -55,8 +58,8 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Desembolso total SAC',
             data: series(sac.schedule, monthCashOut),
-            borderColor: '#0f8a65',
-            backgroundColor: 'rgba(15,138,101,.08)',
+            borderColor: t.b,
+            backgroundColor: withAlpha(t.b, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -67,7 +70,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Saldo Price',
             data: series(price.schedule, r => r.balance),
-            borderColor: '#a7a9b9',
+            borderColor: t.balance,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -79,7 +82,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           {
             label: 'Saldo SAC',
             data: series(sac.schedule, r => r.balance),
-            borderColor: '#7bc4a8',
+            borderColor: t.bSoft,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -108,7 +111,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
           x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
           y: {
             position: 'left',
-            grid: { color: '#eff0f5' },
+            grid: { color: t.grid },
             ticks: { callback: v => 'R$ ' + Math.round(v / 1000) + 'k', font: { size: 10 } }
           },
           y1: {
@@ -124,7 +127,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
       chartInstance.current?.destroy()
       chartInstance.current = null
     }
-  }, [price, sac, ChartLib])
+  }, [price, sac, ChartLib, scheme])
 
   if (!price || !sac || price.error || sac.error) {
     return (

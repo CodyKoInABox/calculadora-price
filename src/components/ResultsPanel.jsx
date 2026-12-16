@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
 import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, number, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -13,6 +14,7 @@ function cetNote(cost) {
 
 export default function ResultsPanel({ result, mode, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
+  const scheme = useColorScheme()
   const summaryTitleId = useId()
   const paymentRef = useRef(null)
   const breakdownRef = useRef(null)
@@ -24,6 +26,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   useEffect(() => {
     if (!result || result.error) return
     if (!ChartLib) return
+    const t = applyChartDefaults(ChartLib)
 
     if (paymentChartRef.current) paymentChartRef.current.destroy()
     paymentChartRef.current = new ChartLib(paymentRef.current, {
@@ -34,8 +37,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Parcela regular',
             data: result.schedule.map(r => r.payment),
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.10)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.1),
             fill: true,
             tension: .32,
             pointRadius: 0,
@@ -45,8 +48,8 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Pagamento extra',
             data: result.schedule.map(r => r.balloon),
-            borderColor: '#c38320',
-            backgroundColor: 'rgba(195,131,32,.12)',
+            borderColor: t.extra,
+            backgroundColor: withAlpha(t.extra, 0.12),
             fill: false,
             tension: 0,
             pointRadius: 2,
@@ -56,7 +59,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Desembolso total',
             data: result.schedule.map(monthCashOut),
-            borderColor: '#0f8a65',
+            borderColor: t.total,
             backgroundColor: 'transparent',
             fill: false,
             tension: .32,
@@ -68,7 +71,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           {
             label: 'Saldo devedor',
             data: result.schedule.map(r => r.balance),
-            borderColor: '#a7a9b9',
+            borderColor: t.balance,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -90,7 +93,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
           y: {
             position: 'left',
-            grid: { color: '#eff0f5' },
+            grid: { color: t.grid },
             ticks: { callback: v => 'R$ ' + Math.round(v / 1000) + 'k', font: { size: 10 } }
           },
           y1: {
@@ -109,7 +112,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
         labels: ['Principal', 'Juros', 'Entrada'],
         datasets: [{
           data: [result.principal, result.totalInterest, result.down],
-          backgroundColor: ['#524fa0', '#8b85ff', '#d9d8f6'],
+          backgroundColor: [t.primary, t.extra, t.primarySoft],
           borderWidth: 0,
           hoverOffset: 4
         }]
@@ -131,7 +134,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
       paymentChartRef.current = null
       breakdownChartRef.current = null
     }
-  }, [result, ChartLib])
+  }, [result, ChartLib, scheme])
 
   if (!result || result.error) {
     return (
@@ -259,7 +262,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
           <div className="chart-card-head">
             <div>
               <h2 id={paymentExpand.titleId} className="panel-title">Evolução dos desembolsos</h2>
-              <p className="panel-subtitle tight">Parcela regular, extra, total mensal e saldo devedor.</p>
+              <p className="panel-subtitle tight">Parcela, extras e total do mês (eixo da esquerda) e saldo devedor (direita).</p>
             </div>
             <ChartExpandButton onClick={paymentExpand.toggle} expanded={paymentExpand.expanded} />
           </div>
@@ -269,12 +272,12 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
         </section>
         <section className="panel breakdown">
           <h2 className="panel-title">Composição do pagamento</h2>
-          <p className="panel-subtitle">Composição do valor total pago.</p>
+          <p className="panel-subtitle">Para onde vai o dinheiro que você paga.</p>
           <div className="donut-wrap"><canvas ref={breakdownRef} /></div>
           <div className="legend">
-            <div className="legend-line"><span>Principal financiado</span><strong>{brl.format(result.principal)}</strong></div>
-            <div className="legend-line"><span>Juros</span><strong>{brl.format(result.totalInterest)}</strong></div>
-            <div className="legend-line"><span>Entrada</span><strong>{brl.format(result.down)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-principal" aria-hidden="true" />Principal financiado</span><strong>{brl.format(result.principal)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-interest" aria-hidden="true" />Juros</span><strong>{brl.format(result.totalInterest)}</strong></div>
+            <div className="legend-line"><span><i className="swatch swatch-down" aria-hidden="true" />Entrada</span><strong>{brl.format(result.down)}</strong></div>
           </div>
         </section>
       </div>
