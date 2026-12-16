@@ -5,6 +5,7 @@ import { brl, formatInstallmentMonth, monthCashOut } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import CompareMetricsTable from './CompareMetricsTable'
 import StartMonthPicker from './StartMonthPicker.jsx'
+import { labelChart } from '../chartA11y'
 import { totalOutlay } from '../installment'
 
 // Tudo o que sai do bolso, com os seguros e taxas de cada proposta.
@@ -133,6 +134,8 @@ export default function AbComparePanel({ a, b, systems = ['price', 'price'], sta
       }
     })
 
+    labelChart(chartRef.current, 'Evolução lado a lado: propostas A e B', chartInstance.current)
+
     return () => {
       chartInstance.current?.destroy()
       chartInstance.current = null
@@ -232,7 +235,7 @@ export default function AbComparePanel({ a, b, systems = ['price', 'price'], sta
           <ChartExpandButton onClick={expand.toggle} expanded={expand.expanded} />
         </div>
         <div className="chart-wrap">
-          <canvas ref={chartRef} />
+          <canvas ref={chartRef} role="img" aria-label="Evolução lado a lado: propostas A e B" />
         </div>
       </section>
 
