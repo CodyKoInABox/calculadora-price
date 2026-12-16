@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import FinancingFields from './FinancingFields'
 import { SiteFooter } from './SiteMeta'
 import { brl } from '../format'
+import { decodeCollection, encodeCollection } from '../pageLinks'
+import { replacePageQuery } from '../pageUrl'
 import {
-  DEFAULT_FINANCING,
   PRORATA_HELP,
   PRORATA_OPTIONS,
   formatIsoBr,
@@ -14,13 +15,9 @@ import {
 import { contractInstallments } from '../engine/contract'
 import {
   calculateCollection,
-  DEFAULT_COLLECTION_RULES,
   FINE_CONSUMER_LIMIT_PCT
 } from '../engine/collection'
 
-const DEFAULT_CALC_DATE = '2027-04-25'
-const DEFAULT_NOTICE_DATE = '2027-04-10'
-const DEFAULT_UNPAID = [3, 4, 5]
 
 function FineWarning({ role = 'status' }) {
   return (
@@ -35,16 +32,17 @@ function FineWarning({ role = 'status' }) {
 }
 
 export default function CollectionPage() {
-  const [fin, setFin] = useState(DEFAULT_FINANCING)
-  const [calcDate, setCalcDate] = useState(DEFAULT_CALC_DATE)
-  const [noticeDate, setNoticeDate] = useState(DEFAULT_NOTICE_DATE)
-  const [finePct, setFinePct] = useState('')
-  const [moraPct, setMoraPct] = useState('')
-  const [unpaid, setUnpaid] = useState(DEFAULT_UNPAID)
-  const [proRata, setProRata] = useState('dias')
-  const [minOverdue, setMinOverdue] = useState(String(DEFAULT_COLLECTION_RULES.minOverdue))
-  const [noticeRule, setNoticeRule] = useState(String(DEFAULT_COLLECTION_RULES.noticeDays))
-  const [moraDays, setMoraDays] = useState(String(DEFAULT_COLLECTION_RULES.moraDaysPerMonth))
+  const [initial] = useState(() => decodeCollection(window.location.search))
+  const [fin, setFin] = useState(initial.fin)
+  const [calcDate, setCalcDate] = useState(initial.calcDate)
+  const [noticeDate, setNoticeDate] = useState(initial.noticeDate)
+  const [finePct, setFinePct] = useState(initial.finePct)
+  const [moraPct, setMoraPct] = useState(initial.moraPct)
+  const [unpaid, setUnpaid] = useState(initial.unpaid)
+  const [proRata, setProRata] = useState(initial.proRata)
+  const [minOverdue, setMinOverdue] = useState(initial.minOverdue)
+  const [noticeRule, setNoticeRule] = useState(initial.noticeRule)
+  const [moraDays, setMoraDays] = useState(initial.moraDays)
   const calcId = useId()
   const noticeId = useId()
   const fineId = useId()
@@ -58,6 +56,12 @@ export default function CollectionPage() {
   const fineValue = parsePercentInput(finePct)
 
   const patchFin = patch => setFin(prev => ({ ...prev, ...patch }))
+
+  useEffect(() => {
+    const state = { fin, calcDate, noticeDate, finePct, moraPct, unpaid, proRata, minOverdue, noticeRule, moraDays }
+    const timer = setTimeout(() => replacePageQuery(encodeCollection(state)), 300)
+    return () => clearTimeout(timer)
+  }, [fin, calcDate, noticeDate, finePct, moraPct, unpaid, proRata, minOverdue, noticeRule, moraDays])
 
   const terms = readFinancing(fin)
   const schedule = terms.error || !calcDate

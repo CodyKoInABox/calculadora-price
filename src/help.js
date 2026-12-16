@@ -210,6 +210,10 @@ export const HELP_SECTIONS = [
       {
         term: 'Descobrir a taxa',
         text: 'Para ofertas "N vezes de R$ X": informe o preço à vista, o número e o valor das parcelas. A taxa mensal é a que iguala o preço à vista (menos a entrada) às parcelas descontadas mês a mês (TIR); a anual é (1 + mensal)^12 − 1. Com "primeira parcela no ato", ela é paga na compra. Tarifas pagas no ato entram só no CET. O botão "Ver tabela e gráficos" abre o simulador com essa taxa.'
+      },
+      {
+        term: 'Antecipar parcelas e Simular atraso a partir do simulador',
+        text: 'Abaixo do resumo, "Usar este financiamento em" abre Antecipação ou Cobrança com o valor, a entrada, o prazo, a taxa e o sistema da simulação. A 1ª parcela fica no dia 10 do mês inicial, e você pode mudar. Parcelas intermediárias, seguros, taxas e correção monetária não vão junto (com SACRE ou correção ligada os botões não aparecem). As duas páginas guardam o que você preenche na URL, então o link pode ser compartilhado.'
       }
     ]
   },
