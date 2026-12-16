@@ -61,6 +61,10 @@ export const HELP_SECTIONS = [
         text: 'Parcelas iguais do início ao fim. No começo, a maior parte da parcela é juros; ao longo do tempo, a amortização cresce.'
       },
       {
+        term: 'SAC',
+        text: 'Decrescentes: a amortização é igual todo mês (valor financiado ÷ prazo) e os juros caem junto com o saldo. A primeira parcela é a maior e o total de juros é menor que na Price. Escolha em "Formato das parcelas".'
+      },
+      {
         term: 'Curva',
         text: 'Você desenha se as parcelas sobem ou descem no prazo. Os presets (Crescente, Sobe e desce, Rápido → suave, Suave → rápido) são pontos de partida. O financiamento sempre quita o saldo no prazo.'
       },

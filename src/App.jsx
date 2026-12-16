@@ -35,6 +35,7 @@ const DIRECTION_HINTS = {
 
 const MODE_HINTS = {
   price: 'Tabela Price: parcelas iguais; os juros caem e a amortização cresce a cada mês.',
+  sac: 'SAC: amortização igual todo mês; a parcela começa maior e cai, e o total de juros é menor.',
   growing: 'Você desenha se as parcelas sobem ou descem ao longo do prazo.'
 }
 
@@ -85,7 +86,7 @@ export default function App() {
   const isAb = mode === 'ab'
   const isInverse = direction === 'inverse' && !isAb
   const rateLabel = `${String(interest).replace('.', ',')}% ${ratePeriod === 'aa' ? 'a.a.' : 'a.m.'}`
-  const reportModeLabel = mode === 'growing' ? 'Curva' : sacre && !isInverse ? 'SACRE' : 'Price'
+  const reportModeLabel = mode === 'growing' ? 'Curva' : mode === 'sac' ? 'SAC' : sacre && !isInverse ? 'SACRE' : 'Price'
   const showProperty = !isInverse || solveFor === 'down'
   const showDown = !isInverse || solveFor === 'principal'
   const inverseSolved = isInverse
@@ -93,7 +94,7 @@ export default function App() {
     : null
   const showSolvedDown = inverseSolved?.solved === 'down'
   const showSolvedProperty = inverseSolved?.solved === 'principal'
-  const isSimple = mode === 'price' || mode === 'growing'
+  const isSimple = mode === 'price' || mode === 'sac' || mode === 'growing'
   const downHint = downPaymentHint(propertyValue, downPayment)
   const costsActive = Object.values(costInputs || {}).some(v => parseMoney(v) > 0)
   const sacreActive = mode === 'price' && sacre && !isInverse
@@ -284,9 +285,12 @@ export default function App() {
               {isSimple && (
                 <div className="field">
                   <span className="field-label" id={systemLabelId}>Formato das parcelas</span>
-                  <div className="segmented" role="group" aria-labelledby={systemLabelId}>
+                  <div className="segmented segmented-3" role="group" aria-labelledby={systemLabelId}>
                     <button type="button" className={mode === 'price' ? 'active' : ''} aria-pressed={mode === 'price'} onClick={() => selectMode('price')}>
-                      Fixas (Price)
+                      Price (fixas)
+                    </button>
+                    <button type="button" className={mode === 'sac' ? 'active' : ''} aria-pressed={mode === 'sac'} onClick={() => selectMode('sac')}>
+                      SAC
                     </button>
                     <button type="button" className={mode === 'growing' ? 'active' : ''} aria-pressed={mode === 'growing'} onClick={() => selectMode('growing')}>
                       Curva livre
