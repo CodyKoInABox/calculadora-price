@@ -318,15 +318,16 @@ function PrepaymentResults({ result, dateIso, months }) {
         </div>
         <div className="table-scroll">
           <table>
+            <caption className="sr-only">Nova tabela de parcelas depois da antecipação</caption>
             <thead>
               <tr>
-                <th>Parcela</th>
-                <th>Vencimento</th>
-                <th>Situação</th>
-                <th>Valor antes</th>
-                <th>Valor depois</th>
-                <th>Juros depois</th>
-                <th>Saldo depois</th>
+                <th scope="col">Parcela</th>
+                <th scope="col">Vencimento</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Valor antes</th>
+                <th scope="col">Valor depois</th>
+                <th scope="col">Juros depois</th>
+                <th scope="col">Saldo depois</th>
               </tr>
             </thead>
             <tbody>
@@ -338,7 +339,7 @@ function PrepaymentResults({ result, dateIso, months }) {
                 else if (!next) status = result.total ? 'Quitada na data' : 'Quitada antes'
                 return (
                   <tr key={row.month}>
-                    <td>{row.month}</td>
+                    <th scope="row">{row.month}</th>
                     <td>{formatIsoBr(row.dueIso)}</td>
                     <td>{status}</td>
                     <td>{brl.format(row.payment)}</td>
