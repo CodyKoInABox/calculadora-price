@@ -75,6 +75,75 @@ export function compareAmortizeInvest({ result, baseResult, contributions, month
   }
 }
 
+function netFutureValue(amount, heldMonths, monthly, taxed) {
+  const gain = amount * ((1 + monthly) ** heldMonths - 1)
+  const ir = taxed && gain > 0 ? gain * irRateForDays(heldMonths * 30) : 0
+  return amount + gain - ir
+}
+
+/**
+ * Amortizar ou investir, comparando patrimônio no fim do contrato com os mesmos fluxos de caixa.
+ *
+ * - Investir: cada extra pago no mês m vai para a aplicação e rende até o mês N.
+ * - Amortizar: o extra vai para o financiamento; a diferença entre a parcela sem extras e a parcela
+ *   com extras (todo mês, inclusive depois de quitar quando o prazo cai) vai para a aplicação.
+ * Nos dois casos a dívida está quitada no mês N, então o patrimônio final é comparável.
+ * Sem IR e com rendimento igual à taxa do financiamento, os dois empatam (valor presente das
+ * parcelas economizadas = extras pagos). IR regressivo sobre o ganho de cada aporte.
+ *
+ * @param {{ result: object, baseResult: object, annualRate: number, taxed?: boolean }} input
+ * result é o cenário com extras; baseResult, o mesmo sem extras.
+ */
+export function compareAmortizeInvestWealth({ result, baseResult, annualRate, taxed = true }) {
+  if (!result || result.error || !baseResult || baseResult.error) return null
+  const months = baseResult.schedule.length
+  const extras = result.schedule.filter(row => row.balloon > 0).map(row => [row.month, row.balloon])
+  if (!extras.length) return null
+
+  const wealthAt = rate => {
+    const monthly = annualToMonthly(rate)
+    let invest = 0
+    for (const [month, amount] of extras) invest += netFutureValue(amount, months - month, monthly, taxed)
+    let amortize = 0
+    for (let index = 0; index < months; index++) {
+      const saving = (baseResult.schedule[index]?.payment ?? 0) - (result.schedule[index]?.payment ?? 0)
+      if (saving !== 0) amortize += netFutureValue(saving, months - index - 1, monthly, taxed)
+    }
+    return { invest, amortize }
+  }
+
+  const at = wealthAt(annualRate)
+  let breakEvenAnnual = 0
+  const diff = rate => {
+    const w = wealthAt(rate)
+    return w.invest - w.amortize
+  }
+  if (diff(0) >= 0) breakEvenAnnual = 0
+  else if (diff(1) < 0) breakEvenAnnual = Number.NaN
+  else {
+    let low = 0
+    let high = 1
+    for (let i = 0; i < 100; i++) {
+      const middle = (low + high) / 2
+      if (diff(middle) < 0) low = middle
+      else high = middle
+    }
+    breakEvenAnnual = (low + high) / 2
+  }
+
+  return {
+    contributed: extras.reduce((sum, [, amount]) => sum + amount, 0),
+    interestSaved: baseResult.totalInterest - result.totalInterest,
+    investWealth: at.invest,
+    amortizeWealth: at.amortize,
+    difference: at.amortize - at.invest,
+    winner: at.amortize >= at.invest ? 'amortize' : 'invest',
+    breakEvenAnnual,
+    annualRate,
+    taxed
+  }
+}
+
 export const DEFAULT_INVEST_INPUTS = {
   rate: '10',
   taxed: true
