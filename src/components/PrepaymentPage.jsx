@@ -24,6 +24,9 @@ export default function PrepaymentPage() {
   const [proRata, setProRata] = useState('dias')
   const dateId = useId()
   const amountId = useId()
+  const formLabelId = useId()
+  const effectLabelId = useId()
+  const proRataLabelId = useId()
 
   const patchFin = patch => setFin(prev => ({ ...prev, ...patch }))
 
@@ -67,12 +70,12 @@ export default function PrepaymentPage() {
 
       <section className="workspace">
         <aside className="panel form-panel">
-          <h2 className="panel-title">Contrato</h2>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">1</span>Contrato</h2>
           <p className="panel-subtitle">Dados do financiamento que será antecipado.</p>
 
           <FinancingFields value={fin} onChange={patchFin} />
 
-          <h2 className="panel-title antecipation-title">Antecipação</h2>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">2</span>O que antecipar</h2>
           <p className="panel-subtitle">Escolha a data e o que será pago antes do vencimento.</p>
 
           <div className="field">
@@ -84,12 +87,12 @@ export default function PrepaymentPage() {
           </div>
 
           <div className="field">
-            <label>Forma</label>
-            <div className="segmented">
-              <button type="button" className={mode === 'parcelas' ? 'active' : ''} onClick={() => setMode('parcelas')}>
+            <span className="field-label" id={formLabelId}>Forma</span>
+            <div className="segmented" role="group" aria-labelledby={formLabelId}>
+              <button type="button" className={mode === 'parcelas' ? 'active' : ''} aria-pressed={mode === 'parcelas'} onClick={() => setMode('parcelas')}>
                 Escolher parcelas
               </button>
-              <button type="button" className={mode === 'valor' ? 'active' : ''} onClick={() => setMode('valor')}>
+              <button type="button" className={mode === 'valor' ? 'active' : ''} aria-pressed={mode === 'valor'} onClick={() => setMode('valor')}>
                 Valor do saldo
               </button>
             </div>
@@ -145,14 +148,18 @@ export default function PrepaymentPage() {
             </div>
           )}
 
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">3</span>Como recalcular</h2>
+          <p className="panel-subtitle">O que acontece com as parcelas que sobram.</p>
+
           <div className="field">
-            <label>Efeito na tabela</label>
-            <div className="segmented">
+            <span className="field-label" id={effectLabelId}>Efeito na tabela</span>
+            <div className="segmented" role="group" aria-labelledby={effectLabelId}>
               {EFFECTS.map(option => (
                 <button
                   key={option.id}
                   type="button"
                   className={effect === option.id ? 'active' : ''}
+                  aria-pressed={effect === option.id}
                   onClick={() => setEffect(option.id)}
                 >
                   {option.label}
@@ -167,13 +174,14 @@ export default function PrepaymentPage() {
           </div>
 
           <div className="field">
-            <label>Pró-rata dos juros</label>
-            <div className="segmented">
+            <span className="field-label" id={proRataLabelId}>Pró-rata dos juros</span>
+            <div className="segmented" role="group" aria-labelledby={proRataLabelId}>
               {PRORATA_OPTIONS.map(option => (
                 <button
                   key={option.id}
                   type="button"
                   className={proRata === option.id ? 'active' : ''}
+                  aria-pressed={proRata === option.id}
                   onClick={() => setProRata(option.id)}
                 >
                   {option.label}
@@ -192,7 +200,7 @@ export default function PrepaymentPage() {
             <section className="panel empty">
               <div className="empty-icon">↗</div>
               <h2 className="panel-title">Sua antecipação aparecerá aqui</h2>
-              <p>Preencha o contrato, escolha a data e as parcelas ou o valor a amortizar.</p>
+              <p>Marque na etapa 2 as parcelas que quer antecipar, ou escolha <strong>Valor do saldo</strong> e informe quanto vai amortizar.</p>
             </section>
           ) : (
             <PrepaymentResults result={result} dateIso={dateIso} months={terms.months} />
