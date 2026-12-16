@@ -1,12 +1,17 @@
 ﻿import { useCallback, useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
 import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
-import { brl, formatInstallmentMonth, monthCashOut, percentAa } from '../format'
+import { brl, formatInstallmentMonth, monthCashOut } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
+import CompareMetricsTable from './CompareMetricsTable'
 import StartMonthPicker from './StartMonthPicker.jsx'
 
 function totalPaid(result) {
   return result.down + result.totalRegular + result.totalBalloon
+}
+
+function effectiveMonths(result) {
+  return result.extraEffect === 'term' && result.effectiveMonths < result.months ? result.effectiveMonths : result.months
 }
 
 function prazoLabel(result) {
@@ -32,6 +37,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
     if (chartInstance.current) chartInstance.current.destroy()
 
     const len = Math.max(a.schedule.length, b.schedule.length)
+
     const labels = Array.from({ length: len }, (_, i) => `M${i + 1}`)
     const series = (schedule, pick) =>
       Array.from({ length: len }, (_, i) => {
@@ -149,7 +155,18 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
   const aPaid = totalPaid(a)
   const bPaid = totalPaid(b)
   const len = Math.max(a.schedule.length, b.schedule.length)
-
+  const metricRows = [
+    { label: 'Entrada', values: [a.down, b.down] },
+    { label: 'Valor financiado', values: [a.principal, b.principal] },
+    { label: '1ª parcela', values: [paymentA, paymentB], better: 'lower' },
+    { label: 'Última parcela', values: [a.schedule.at(-1)?.payment || 0, b.schedule.at(-1)?.payment || 0], better: 'lower' },
+    { label: 'Prazo', kind: 'months', values: [effectiveMonths(a), effectiveMonths(b)], better: 'lower' },
+    { label: 'Total de juros', values: [a.totalInterest, b.totalInterest], better: 'lower' },
+    ...(Number.isFinite(a.cost?.cetAnnual) && Number.isFinite(b.cost?.cetAnnual)
+      ? [{ label: 'CET', kind: 'pct', values: [a.cost.cetAnnual, b.cost.cetAnnual], better: 'lower' }]
+      : []),
+    { label: 'Total pago', values: [aPaid, bPaid], better: 'lower' }
+  ]
   return (
     <>
       <section className="panel compare-verdict">
@@ -182,69 +199,20 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
         </div>
       </section>
 
-      <div className="compare-grid">
-        <section className="panel compare-side a">
-          <h3 className="compare-side-title">Cenário A</h3>
-          <p className="panel-subtitle tight">
-            {prazoLabel(a)} · {brl.format(a.down)} entrada
-          </p>
-          <div className="compare-metrics">
-            <div className="metric">
-              <span>1ª parcela</span>
-              <strong>{brl.format(paymentA)}</strong>
-            </div>
-            <div className="metric">
-              <span>Última parcela</span>
-              <strong>{brl.format(a.schedule.at(-1)?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Total de juros</span>
-              <strong>{brl.format(a.totalInterest)}</strong>
-            </div>
-            {a.cost && Number.isFinite(a.cost.cetAnnual) && (
-              <div className="metric">
-                <span>CET</span>
-                <strong>{percentAa(a.cost.cetAnnual)}</strong>
-              </div>
-            )}
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(aPaid)}</strong>
-            </div>
-          </div>
-        </section>
-
-        <section className="panel compare-side b">
-          <h3 className="compare-side-title">Cenário B</h3>
-          <p className="panel-subtitle tight">
-            {prazoLabel(b)} · {brl.format(b.down)} entrada
-          </p>
-          <div className="compare-metrics">
-            <div className="metric">
-              <span>1ª parcela</span>
-              <strong>{brl.format(paymentB)}</strong>
-            </div>
-            <div className="metric">
-              <span>Última parcela</span>
-              <strong>{brl.format(b.schedule.at(-1)?.payment || 0)}</strong>
-            </div>
-            <div className="metric">
-              <span>Total de juros</span>
-              <strong>{brl.format(b.totalInterest)}</strong>
-            </div>
-            {b.cost && Number.isFinite(b.cost.cetAnnual) && (
-              <div className="metric">
-                <span>CET</span>
-                <strong>{percentAa(b.cost.cetAnnual)}</strong>
-              </div>
-            )}
-            <div className="metric">
-              <span>Total pago</span>
-              <strong>{brl.format(bPaid)}</strong>
-            </div>
-          </div>
-        </section>
-      </div>
+      <section className="panel compare-side">
+        <h3 className="panel-title">Lado a lado</h3>
+        <p className="panel-subtitle tight">
+          A: {prazoLabel(a)} · {brl.format(a.down)} de entrada. B: {prazoLabel(b)} · {brl.format(b.down)} de entrada. Em verde, o melhor de cada linha.
+        </p>
+        <CompareMetricsTable
+          caption="Indicadores dos cenários A e B"
+          columns={[
+            { title: 'Cenário A', short: 'A', className: 'col-a' },
+            { title: 'Cenário B', short: 'B', className: 'col-b' }
+          ]}
+          rows={metricRows}
+        />
+      </section>
 
       {expand.expanded && <ChartExpandBackdrop onClose={expand.close} />}
       <section
