@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
+import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut, percentAa } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import StartMonthPicker from './StartMonthPicker.jsx'
@@ -17,6 +18,7 @@ function prazoLabel(result) {
 
 export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
+  const scheme = useColorScheme()
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const getChart = useCallback(() => chartInstance.current, [])
@@ -25,6 +27,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
   useEffect(() => {
     if (!a?.schedule || !b?.schedule) return
     if (!ChartLib) return
+    const t = applyChartDefaults(ChartLib)
 
     if (chartInstance.current) chartInstance.current.destroy()
 
@@ -44,8 +47,8 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
           {
             label: 'Desembolso total A',
             data: series(a.schedule, monthCashOut),
-            borderColor: '#524fa0',
-            backgroundColor: 'rgba(82,79,160,.08)',
+            borderColor: t.primary,
+            backgroundColor: withAlpha(t.primary, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -56,8 +59,8 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
           {
             label: 'Desembolso total B',
             data: series(b.schedule, monthCashOut),
-            borderColor: '#0f8a65',
-            backgroundColor: 'rgba(15,138,101,.08)',
+            borderColor: t.b,
+            backgroundColor: withAlpha(t.b, 0.08),
             fill: false,
             tension: .32,
             pointRadius: 0,
@@ -68,7 +71,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
           {
             label: 'Saldo A',
             data: series(a.schedule, r => r.balance),
-            borderColor: '#a7a9b9',
+            borderColor: t.balance,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -80,7 +83,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
           {
             label: 'Saldo B',
             data: series(b.schedule, r => r.balance),
-            borderColor: '#7bc4a8',
+            borderColor: t.bSoft,
             backgroundColor: 'transparent',
             tension: .25,
             pointRadius: 0,
@@ -110,7 +113,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
           x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
           y: {
             position: 'left',
-            grid: { color: '#eff0f5' },
+            grid: { color: t.grid },
             ticks: { callback: v => 'R$ ' + Math.round(v / 1000) + 'k', font: { size: 10 } }
           },
           y1: {
@@ -126,7 +129,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
       chartInstance.current?.destroy()
       chartInstance.current = null
     }
-  }, [a, b, ChartLib])
+  }, [a, b, ChartLib, scheme])
 
   if (!a || !b || a.error || b.error) {
     return (

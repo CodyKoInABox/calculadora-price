@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
+import { applyChartDefaults, chartTheme, useColorScheme } from '../chartTheme'
 import { brl, percentAa } from '../format'
 
-export const SERIES_COLORS = ['#524fa0', '#e07a5f', '#2a9d8f', '#e9a03b']
 
 const INDICATORS = [
   ['Sistema', item => item.modeLabel],
@@ -19,6 +19,8 @@ const INDICATORS = [
 
 export default function MultiComparePanel({ items, onClose }) {
   const ChartLib = useChartLib()
+  const scheme = useColorScheme()
+  const colors = chartTheme().series
   const canvasRef = useRef(null)
   const ok = items.filter(item => item.result)
   const failed = items.filter(item => item.error)
@@ -28,6 +30,7 @@ export default function MultiComparePanel({ items, onClose }) {
     const canvas = canvasRef.current
     if (!canvas || !calculated.length) return undefined
     if (!ChartLib) return undefined
+    const t = applyChartDefaults(ChartLib)
     const length = Math.max(...calculated.map(item => item.result.schedule.length + 1))
 
     const chart = new ChartLib(canvas, {
@@ -40,8 +43,8 @@ export default function MultiComparePanel({ items, onClose }) {
           return {
             label: item.name,
             data: balances,
-            borderColor: SERIES_COLORS[i % SERIES_COLORS.length],
-            backgroundColor: SERIES_COLORS[i % SERIES_COLORS.length],
+            borderColor: t.series[i % t.series.length],
+            backgroundColor: t.series[i % t.series.length],
             pointRadius: 0,
             borderWidth: 2,
             tension: 0.2
@@ -63,7 +66,7 @@ export default function MultiComparePanel({ items, onClose }) {
       }
     })
     return () => chart.destroy()
-  }, [items, ChartLib])
+  }, [items, ChartLib, scheme])
 
   return (
     <section className="panel multi-compare">
@@ -94,7 +97,7 @@ export default function MultiComparePanel({ items, onClose }) {
                 <tr>
                   <th scope="col">Indicador</th>
                   {ok.map((item, i) => (
-                    <th scope="col" key={item.id} style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>{item.name}</th>
+                    <th scope="col" key={item.id} style={{ color: colors[i % colors.length] }}>{item.name}</th>
                   ))}
                 </tr>
               </thead>
