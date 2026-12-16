@@ -93,7 +93,7 @@ describe('routeFromLocation', () => {
 })
 
 describe('static HTML', () => {
-  const template = '<head>\n<!--seo:head-->\n</head><body><div id="root"><!--seo:root--></div></body>'
+  const template = '<head>\n<!--seo:head-->\n</head><body><div id="root"><!--seo:root--></div><!--seo:article--></body>'
 
   it('writes title, description, canonical and hreflang for each page', () => {
     const page = SEO_PAGES.find(item => item.slug === 'tabela-sac')
