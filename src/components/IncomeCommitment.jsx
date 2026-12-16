@@ -1,11 +1,11 @@
 import { brl, number } from '../format'
-import { incomeCommitment } from '../engine/income'
+import { incomeCommitmentFor } from '../installment'
 
 const pct = value => `${number.format(value * 100).replace(/,00$/, '')}%`
 
 /** Quanto da renda a parcela compromete, com alerta acima de 30%. */
 export default function IncomeCommitment({ income, result }) {
-  const data = incomeCommitment({ income, schedule: result?.schedule, costRows: result?.cost?.rows })
+  const data = incomeCommitmentFor(result, income)
   if (!data) return null
   const varies = data.highest - data.first >= 0.05
   const withCosts = result.cost?.rows?.some(row => row.mip || row.dfi || row.admin)

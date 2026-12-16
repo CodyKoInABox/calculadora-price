@@ -1,3 +1,5 @@
+import { incomeCommitment } from './engine/income'
+
 const round2 = value => Math.round(value * 100) / 100
 
 /**
@@ -19,4 +21,10 @@ export function installmentAt(result, index) {
 /** Soma de tudo o que sai do bolso: entrada, parcelas, extras, seguros e taxas. */
 export function totalOutlay(result) {
   return round2(result.down + result.totalRegular + result.totalBalloon + (result.cost?.totalCost || 0))
+}
+
+/** Comprometimento da renda com a mesma parcela total do resumo (installmentAt). */
+export function incomeCommitmentFor(result, income) {
+  const installments = (result?.schedule ?? []).map((row, index) => ({ month: row.month ?? index + 1, total: installmentAt(result, index).total }))
+  return incomeCommitment({ income, installments })
 }
