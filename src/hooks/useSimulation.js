@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
-import { parseMoney, simulateFinancing, monthlyToAnnual } from '../engine/math'
+import { parseMoney, monthlyToAnnual } from '../engine/math'
 import { computeCost, parseCostInputs } from '../engine/costs'
 import { parseTrInput } from '../engine/sacre'
 import { indexMonthlyRate } from '../components/CorrectionOptions'
+import { parseChargeInputs, simulateWithCharges, withUpfrontIof } from '../charges'
 import { solveInBackground } from '../solverClient'
 import { prepareScheduleInputs, runScenario, toMonthlyRate } from '../appState'
 
@@ -49,13 +50,20 @@ export function useSimulation(scenario, dispatch) {
       ? indexMonthlyRate(nextAdvanced.indexRate)
       : 0
     const correctionRate = sacreOn ? parseTrInput(overrides.trRate ?? trRate) : indexRate
-    const costs = parseCostInputs(overrides.costInputs ?? costInputs)
-    const withCost = (out, rateValue) => {
-      if (out.error) return out
+    const rawCosts = overrides.costInputs ?? costInputs
+    const costs = parseCostInputs(rawCosts)
+    // IOF e tarifas financiados só no cálculo direto; no inverso e no A vs B o IOF é pago à parte.
+    const charges = parseChargeInputs(rawCosts)
+    const chargeOptions = { iof: charges.iof, finance: charges.finance, fees: costs.upfront }
+    const withCost = (rawOut, rateValue) => {
+      if (rawOut.error) return rawOut
+      const out = withUpfrontIof(rawOut, charges.iof)
+      const financed = out.charges?.financed || 0
+      const upfront = (financed > 0 ? 0 : costs.upfront) + (out.charges?.upfrontIof || 0)
       return {
         ...out,
         cost: {
-          ...computeCost({ principal: out.principal, property: out.property, schedule: out.schedule, costs }),
+          ...computeCost({ principal: out.principal, property: out.property, schedule: out.schedule, costs: { ...costs, upfront }, withheld: financed }),
           contractAnnual: monthlyToAnnual(rateValue)
         }
       }
@@ -143,8 +151,8 @@ export function useSimulation(scenario, dispatch) {
         priceOut = outs[0]
         sacOut = outs[1]
       } else {
-        priceOut = simulateFinancing({ ...shared, mode: 'price' })
-        sacOut = simulateFinancing({ ...shared, mode: 'sac' })
+        priceOut = simulateWithCharges({ ...shared, mode: 'price' }, chargeOptions)
+        sacOut = simulateWithCharges({ ...shared, mode: 'sac' }, chargeOptions)
       }
       if (priceOut.error || sacOut.error) {
         reportError(priceOut.error || sacOut.error)
@@ -178,7 +186,7 @@ export function useSimulation(scenario, dispatch) {
       if (!outs) return
       out = outs[0]
     } else {
-      out = simulateFinancing({
+      out = simulateWithCharges({
         property,
         down,
         months: nextMonths,
@@ -188,7 +196,7 @@ export function useSimulation(scenario, dispatch) {
         balloons: balloonMap,
         extraEffect: nextEffect,
         curveControls: nextControls
-      })
+      }, chargeOptions)
     }
 
     if (out.error) {
