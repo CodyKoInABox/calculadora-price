@@ -44,6 +44,8 @@
   --control-h: 46px;
   --control-h-sm: 36px;
   --appbar-h: 60px;
+  /* Largura máxima do conteúdo: ocupa a tela toda até monitores bem largos. */
+  --page-max: 1920px;
 
   /* Movimento */
   --ease: cubic-bezier(.2, .7, .2, 1);

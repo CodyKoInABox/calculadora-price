@@ -43,7 +43,7 @@ p { text-wrap: pretty; }
   padding-top: env(safe-area-inset-top, 0px);
 }
 .appbar-inner {
-  max-width: 1320px;
+  max-width: var(--page-max);
   margin: 0 auto;
   min-height: var(--appbar-h);
   padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) 0 max(var(--space-6), env(safe-area-inset-left, 0px));
@@ -132,7 +132,7 @@ p { text-wrap: pretty; }
 
 /* ---------- Página ---------- */
 .page {
-  max-width: 1320px;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) max(var(--space-8), env(safe-area-inset-bottom, 0px)) max(var(--space-6), env(safe-area-inset-left, 0px));
   min-width: 0;
@@ -205,7 +205,7 @@ p { text-wrap: pretty; }
 /* ---------- Área de trabalho ---------- */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
