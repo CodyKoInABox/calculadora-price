@@ -52,6 +52,8 @@ export default function CollectionPage() {
   const minOverdueId = useId()
   const noticeRuleId = useId()
   const moraDaysId = useId()
+  const proRataLabelId = useId()
+  const overdueLabelId = useId()
 
   const fineValue = parsePercentInput(finePct)
 
@@ -96,13 +98,13 @@ export default function CollectionPage() {
 
       <section className="workspace">
         <aside className="panel form-panel">
-          <h2 className="panel-title">Contrato</h2>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">1</span>Contrato</h2>
           <p className="panel-subtitle">Dados do financiamento em cobrança.</p>
 
           <FinancingFields value={fin} onChange={patchFin} />
 
-          <h2 className="panel-title antecipation-title">Cobrança</h2>
-          <p className="panel-subtitle">Data do cálculo, notificação e encargos.</p>
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">2</span>Datas e requisitos</h2>
+          <p className="panel-subtitle">Quando o saldo é cobrado e o que a lei exige antes.</p>
 
           <div className="field">
             <label htmlFor={calcId}>Data do cálculo</label>
@@ -143,6 +145,9 @@ export default function CollectionPage() {
             </div>
           </div>
           <p className="footnote">Requisitos checados para o vencimento antecipado. Informativos: o cálculo sai mesmo se não forem atendidos.</p>
+
+          <h2 className="step-title"><span className="step-num" aria-hidden="true">3</span>Encargos</h2>
+          <p className="panel-subtitle">Multa, juros de mora e pró-rata.</p>
 
           <div className="field-row">
             <div className="field">
@@ -189,13 +194,14 @@ export default function CollectionPage() {
           </div>
 
           <div className="field">
-            <label>Pró-rata dos juros</label>
-            <div className="segmented">
+            <span className="field-label" id={proRataLabelId}>Pró-rata dos juros</span>
+            <div className="segmented" role="group" aria-labelledby={proRataLabelId}>
               {PRORATA_OPTIONS.map(option => (
                 <button
                   key={option.id}
                   type="button"
                   className={proRata === option.id ? 'active' : ''}
+                  aria-pressed={proRata === option.id}
                   onClick={() => setProRata(option.id)}
                 >
                   {option.label}
@@ -207,8 +213,8 @@ export default function CollectionPage() {
 
           {schedule && !schedule.error && (
             <div className="field">
-              <label>Parcelas vencidas até a data</label>
-              <div className="inst-list" role="group" aria-label="Parcelas vencidas">
+              <span className="field-label" id={overdueLabelId}>Parcelas vencidas até a data</span>
+              <div className="inst-list" role="group" aria-labelledby={overdueLabelId}>
                 {dueRows.length === 0 && <p className="footnote">Nenhuma parcela venceu até a data.</p>}
                 {dueRows.map(row => {
                   const isUnpaid = unpaid.includes(row.month)
