@@ -9,6 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Adicionado
 - SAC sozinho: "Formato das parcelas" agora tem Price, SAC e Curva livre em "Simular" (antes o SAC só aparecia em Price × SAC). Link com `m=sac`; cenários salvos mantêm o SAC.
+- Página "Descobrir a taxa" (`#taxa`, aba no topo): a partir do preço à vista e de "N vezes de R$ X", mostra a taxa embutida ao mês e ao ano, o CET com tarifas, o total pago e o acréscimo sobre o preço à vista, com opção de primeira parcela no ato e entrada. Estado na URL (`?preco=&parcelas=&parcela=&ato=1&entrada=&tarifas=`) e botão para abrir o simulador com a taxa encontrada.
 - Menu de ajuda, aberto pelo botão "Ajuda" no topo. Explica cada campo, os modelos de parcela, o que significa cada resultado (incluindo CET e piso de juros), pagamentos extras, seguros e taxas, cenários e limites da simulação. Conteúdo em `src/help.js`.
 - Conferência das contas (`src/engine/proof.js`): amortizado + saldo devedor = financiado (+ correção TR); total pago + saldo devedor = financiado + juros (+ correção TR); e, no fim do prazo, juros = total pago − financiado. Usada só pelos testes automatizados, sem seção visível na tela.
 - Tela de antecipação de parcelas (`#antecipacao`): marcar parcelas como pagas, em aberto ou a antecipar, ou amortizar um valor ou o saldo quitado na data. Escolha entre reduzir prazo ou reduzir parcela, com Price, SAC ou Curva, e pró-rata dos juros por dias corridos ou por parcelas. Mostra memória de cálculo e nova tabela.

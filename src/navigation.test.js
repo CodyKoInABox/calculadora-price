@@ -6,6 +6,7 @@ describe('navigation', () => {
     expect(viewFromHash('')).toBe('calculadora')
     expect(viewFromHash('#antecipacao')).toBe('antecipacao')
     expect(viewFromHash('#cobranca')).toBe('cobranca')
+    expect(viewFromHash('#taxa')).toBe('taxa')
   })
 
   it('falls back to the simulator for unknown hashes', () => {
@@ -28,7 +29,7 @@ describe('navigation', () => {
 
   it('splits pages into the top tabs and the "Mais ferramentas" menu', () => {
     const views = [...VIEWS, { id: 'x', hash: '#x', label: 'X', description: 'x', group: 'more' }]
-    expect(mainViews(views).map(v => v.id)).toEqual(['calculadora', 'antecipacao', 'cobranca'])
+    expect(mainViews(views).map(v => v.id)).toEqual(['calculadora', 'taxa', 'antecipacao', 'cobranca'])
     expect(moreViews(views).map(v => v.id)).toEqual(['x'])
     expect(viewFromHash('#x', views)).toBe('x')
   })
