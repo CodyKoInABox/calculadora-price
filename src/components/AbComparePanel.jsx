@@ -5,10 +5,10 @@ import { brl, formatInstallmentMonth, monthCashOut } from '../format'
 import { ChartExpandBackdrop, ChartExpandButton, useChartExpand } from './useChartExpand.jsx'
 import CompareMetricsTable from './CompareMetricsTable'
 import StartMonthPicker from './StartMonthPicker.jsx'
+import { totalOutlay } from '../installment'
 
-function totalPaid(result) {
-  return result.down + result.totalRegular + result.totalBalloon
-}
+// Tudo o que sai do bolso, com os seguros e taxas de cada proposta.
+const totalPaid = totalOutlay
 
 function effectiveMonths(result) {
   return result.extraEffect === 'term' && result.effectiveMonths < result.months ? result.effectiveMonths : result.months
@@ -21,7 +21,9 @@ function prazoLabel(result) {
   return `${result.months}×`
 }
 
-export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+const SYSTEM_LABEL = { price: 'Price', sac: 'SAC' }
+
+export default function AbComparePanel({ a, b, systems = ['price', 'price'], startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
   const scheme = useColorScheme()
   const chartRef = useRef(null)
@@ -171,7 +173,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
     <>
       <section className="panel compare-verdict">
         <div className="compare-verdict-copy">
-          <p className="compare-eyebrow">A vs B · cenários Price independentes</p>
+          <p className="compare-eyebrow">A vs B · A em {SYSTEM_LABEL[systems[0]] ?? 'Price'}, B em {SYSTEM_LABEL[systems[1]] ?? 'Price'}</p>
           <h2 className="panel-title">
             {bSavesInterest
               ? <>B economiza <span className="compare-save">{brl.format(interestDelta)}</span> em juros</>

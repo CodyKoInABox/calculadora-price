@@ -55,15 +55,18 @@ export function useSimulation(scenario, dispatch) {
     // IOF e tarifas financiados só no cálculo direto; no inverso e no A vs B o IOF é pago à parte.
     const charges = parseChargeInputs(rawCosts)
     const chargeOptions = { iof: charges.iof, finance: charges.finance, fees: costs.upfront }
-    const withCost = (rawOut, rateValue) => {
+    // scenarioCosts: no A vs B cada proposta tem seus seguros e taxas (sem eles, usa os gerais).
+    const withCost = (rawOut, rateValue, scenarioCosts = null) => {
       if (rawOut.error) return rawOut
-      const out = withUpfrontIof(rawOut, charges.iof)
+      const ownCosts = scenarioCosts ? parseCostInputs(scenarioCosts) : costs
+      const ownIof = scenarioCosts ? parseChargeInputs(scenarioCosts).iof : charges.iof
+      const out = withUpfrontIof(rawOut, ownIof)
       const financed = out.charges?.financed || 0
-      const upfront = (financed > 0 ? 0 : costs.upfront) + (out.charges?.upfrontIof || 0)
+      const upfront = (financed > 0 ? 0 : ownCosts.upfront) + (out.charges?.upfrontIof || 0)
       return {
         ...out,
         cost: {
-          ...computeCost({ principal: out.principal, property: out.property, schedule: out.schedule, costs: { ...costs, upfront }, withheld: financed }),
+          ...computeCost({ principal: out.principal, property: out.property, schedule: out.schedule, costs: { ...ownCosts, upfront }, withheld: financed }),
           contractAnnual: monthlyToAnnual(rateValue)
         }
       }
@@ -104,8 +107,8 @@ export function useSimulation(scenario, dispatch) {
         return
       }
       setAbResult({
-        a: withCost(outA, toMonthlyRate(nextA.interest, nextA.ratePeriod || 'am')),
-        b: withCost(outB, toMonthlyRate(nextB.interest, nextB.ratePeriod || 'am'))
+        a: withCost(outA, toMonthlyRate(nextA.interest, nextA.ratePeriod || 'am'), nextA.costInputs),
+        b: withCost(outB, toMonthlyRate(nextB.interest, nextB.ratePeriod || 'am'), nextB.costInputs)
       })
       setResult(null)
       setCompareResult(null)

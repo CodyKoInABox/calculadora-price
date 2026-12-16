@@ -6,7 +6,7 @@ function sanitizePercent(raw) {
   return raw.replace(/[^0-9.,]/g, '')
 }
 
-export default function CostsEditor({ values, onChange }) {
+export default function CostsEditor({ values, onChange, canFinance = true }) {
   const upfrontId = useId()
   const adminId = useId()
   const mipId = useId()
@@ -142,7 +142,7 @@ export default function CostsEditor({ values, onChange }) {
           </div>
         )}
 
-        <div className="switch-line">
+        {canFinance && <div className="switch-line">
           <div className="switch-copy">
             <strong>Financiar tarifas e IOF</strong>
             <span>Somados ao valor financiado: nada é pago no ato, mas a parcela sobe. Só no cálculo direto.</span>
@@ -156,7 +156,7 @@ export default function CostsEditor({ values, onChange }) {
             />
             <span className="slider" />
           </label>
-        </div>
+        </div>}
       </div>
     </details>
   )
