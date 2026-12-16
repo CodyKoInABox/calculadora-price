@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { curvePresets, parseMoney, simulateFinancing, monthlyToAnnual } from './engine/math'
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
-import { buildShareUrl } from './urlState'
 import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import { solveInBackground } from './solverClient'
 import { computeCost, parseCostInputs } from './engine/costs'
@@ -20,6 +19,7 @@ import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
 import { prepareScheduleInputs, runScenario, toMonthlyRate } from './appState'
+import { useShareLink } from './hooks/useShareLink'
 import { useUrlStateSync } from './hooks/useUrlStateSync'
 import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { applyDecoded, copyScenarioAToB, createInitialScenarioState, scenarioReducer } from './scenarioReducer'
@@ -47,13 +47,11 @@ export default function App() {
   const [result, setResult] = useState(null)
   const [compareResult, setCompareResult] = useState(null)
   const [abResult, setAbResult] = useState(null)
-  const [shareCopied, setShareCopied] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [solving, setSolving] = useState(false)
   const [formError, setFormError] = useState(null)
   const curveRaf = useRef(null)
   const solveToken = useRef(0)
-  const shareCopiedTimer = useRef(null)
   const propertyId = useId()
   const downId = useId()
   const monthsId = useId()
@@ -244,52 +242,7 @@ export default function App() {
 
   const urlSyncReady = useUrlStateSync(scenario, { applyState, runSimulate })
 
-  useEffect(() => () => {
-    if (shareCopiedTimer.current) clearTimeout(shareCopiedTimer.current)
-  }, [])
-
-  const onCopyLink = async () => {
-    const url = buildShareUrl({
-      propertyValue,
-      downPayment,
-      months,
-      interest,
-      ratePeriod,
-      mode,
-      direction,
-      solveFor,
-      maxPayment,
-      extraEffect,
-      balloonEnabled,
-      balloons,
-      activePreset,
-      curveControls,
-      scenarioA,
-      scenarioB,
-      startMonth,
-      costInputs,
-      sacre,
-      trRate
-    })
-    try {
-      await navigator.clipboard.writeText(url)
-      setShareCopied(true)
-      if (shareCopiedTimer.current) clearTimeout(shareCopiedTimer.current)
-      shareCopiedTimer.current = setTimeout(() => setShareCopied(false), 2000)
-      return
-    } catch {
-      /* fall through */
-    }
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: 'Calculadora PRICE', url })
-        return
-      } catch (err) {
-        if (err?.name === 'AbortError') return
-      }
-    }
-    window.prompt('Copie o link:', url)
-  }
+  const { shareCopied, onCopyLink } = useShareLink(scenario)
 
   const latest = useRef({})
   latest.current = { runSimulate, direction }
