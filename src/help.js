@@ -129,7 +129,11 @@ export const HELP_SECTIONS = [
       {
         term: 'Piso de juros',
         text: 'Aparece quando a parcela de um mês da curva é menor que os juros do mês. Para não gerar amortização negativa, a parcela é elevada até o valor dos juros.'
-      }
+      },
+      {
+        term: 'Comprometimento da renda',
+        text: 'Preencha "Renda mensal bruta" em Opções avançadas para ver quanto da renda a parcela compromete (parcela + seguros e taxa mensal, sem os extras). No SAC a primeira parcela é a maior; na Curva ou com correção monetária, a maior pode vir depois, e é ela que conta. Acima de 30% aparece um alerta, porque os bancos costumam limitar a parcela a 30% da renda bruta.'
+      },
     ]
   },
   {

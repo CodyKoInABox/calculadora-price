@@ -634,6 +634,10 @@ input.has-suffix[type='number']::-webkit-inner-spin-button { -webkit-appearance:
   line-height: 1.45;
 }
 .curve-warning strong { font-size: 13px; }
+.income-commitment { display: grid; gap: 4px; margin-top: 16px; padding: 13px 15px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); font-size: 12px; line-height: 1.45; color: var(--color-muted); }
+.income-commitment strong { font-size: 13px; color: var(--color-text); }
+.income-commitment.is-over { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning); }
+.income-commitment.is-over strong { color: var(--color-warning); }
 
 .table-card { overflow: hidden; min-width: 0; }
 .table-head {
