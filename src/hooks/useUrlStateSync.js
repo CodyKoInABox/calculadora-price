@@ -23,7 +23,8 @@ export function shareableState(state) {
     startMonth: state.startMonth,
     costInputs: state.costInputs,
     sacre: state.sacre,
-    trRate: state.trRate
+    trRate: state.trRate,
+    advanced: state.advanced
   }
 }
 
@@ -61,7 +62,7 @@ export function useUrlStateSync(state, { applyState, runSimulate }) {
   const {
     propertyValue, downPayment, months, interest, ratePeriod, mode, direction,
     solveFor, maxPayment, extraEffect, balloonEnabled, balloons, activePreset,
-    curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate
+    curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate, advanced
   } = state
 
   useEffect(() => {
@@ -70,14 +71,14 @@ export function useUrlStateSync(state, { applyState, runSimulate }) {
       applyUrlToHistory(shareableState({
         propertyValue, downPayment, months, interest, ratePeriod, mode, direction,
         solveFor, maxPayment, extraEffect, balloonEnabled, balloons, activePreset,
-        curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate
+        curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate, advanced
       }))
     }, 150)
     return () => clearTimeout(timer)
   }, [
     propertyValue, downPayment, months, interest, ratePeriod, mode, direction,
     solveFor, maxPayment, extraEffect, balloonEnabled, balloons, activePreset,
-    curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate
+    curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate, advanced
   ])
 
   return urlSyncReady

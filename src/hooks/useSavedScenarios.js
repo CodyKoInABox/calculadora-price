@@ -28,7 +28,8 @@ export function scenarioQuery(state) {
     scenarioB: state.scenarioB,
     costInputs: state.costInputs,
     sacre: state.sacre,
-    trRate: state.trRate
+    trRate: state.trRate,
+    advanced: state.advanced
   }).toString()
 }
 

@@ -77,6 +77,10 @@ export const HELP_SECTIONS = [
         text: 'Compara duas propostas, ou cenários independentes, cada um com entrada, prazo, juros e extras próprios. "Copiar A → B" duplica o cenário A.'
       },
       {
+        term: 'Correção monetária (TR/IPCA)',
+        text: 'Em Opções avançadas, para Price, SAC e Price ou SAC?. Você informa um índice anual constante (uma projeção de TR ou IPCA), convertido para mensal: (1 + anual)^(1/12) − 1. Todo mês o saldo é corrigido por esse índice antes dos juros. Na Price a parcela sobe junto com o índice (parcela do mês k = PMT × (1 + índice)^k); no SAC a amortização é (valor financiado ÷ prazo) × (1 + índice)^k. O total pago inclui a correção. É diferente do SACRE, que reajusta a parcela só a cada 12 meses.'
+      },
+      {
         term: 'SACRE',
         text: 'Opção dentro da Price (cálculo direto). A parcela é recalculada a cada 12 meses sobre o saldo devedor. Com uma taxa de correção (TR) preenchida, o saldo é corrigido todo mês antes dos juros.'
       }

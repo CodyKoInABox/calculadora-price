@@ -30,6 +30,12 @@ export function getStorage() {
 }
 
 
+/** Opções avançadas agrupadas: correção monetária (índice anual em %) na Price e no SAC. */
+export const DEFAULT_ADVANCED = {
+  indexOn: false,
+  indexRate: ''
+}
+
 export const DEFAULT_APP_STATE = {
   propertyValue: number.format(DEFAULT_PROPERTY),
   downPayment: number.format(DEFAULT_DOWN),
@@ -47,7 +53,8 @@ export const DEFAULT_APP_STATE = {
   curveControls: [...curvePresets.linear],
   costInputs: EMPTY_COST_INPUTS,
   sacre: false,
-  trRate: ''
+  trRate: '',
+  advanced: DEFAULT_ADVANCED
 }
 
 export function cloneExtras(extras) {

@@ -2,6 +2,7 @@ import { useEffect, useId, useReducer } from 'react'
 import { exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
+import CorrectionOptions from './components/CorrectionOptions'
 import ScenariosPanel from './components/ScenariosPanel'
 import MultiComparePanel from './components/MultiComparePanel'
 import IncomeLimit from './components/IncomeLimit'
@@ -45,7 +46,7 @@ export default function App() {
   const {
     propertyValue, downPayment, months, interest, ratePeriod, mode, curveControls,
     activePreset, balloonEnabled, balloons, extraEffect, scenarioA, scenarioB,
-    activeScenario, direction, solveFor, maxPayment, startMonth, costInputs, sacre, trRate
+    activeScenario, direction, solveFor, maxPayment, startMonth, costInputs, sacre, trRate, advanced
   } = scenario
   const propertyId = useId()
   const downId = useId()
@@ -86,7 +87,6 @@ export default function App() {
   const isAb = mode === 'ab'
   const isInverse = direction === 'inverse' && !isAb
   const rateLabel = `${String(interest).replace('.', ',')}% ${ratePeriod === 'aa' ? 'a.a.' : 'a.m.'}`
-  const reportModeLabel = mode === 'growing' ? 'Curva' : mode === 'sac' ? 'SAC' : sacre && !isInverse ? 'SACRE' : 'Price'
   const showProperty = !isInverse || solveFor === 'down'
   const showDown = !isInverse || solveFor === 'principal'
   const inverseSolved = isInverse
@@ -99,10 +99,15 @@ export default function App() {
   const downHint = downPaymentHint(propertyValue, downPayment)
   const costsActive = Object.values(costInputs || {}).some(v => parseMoney(v) > 0)
   const sacreActive = mode === 'price' && sacre && !isInverse
-  const advancedCount = [sacreActive, balloonEnabled, costsActive].filter(Boolean).length
+  const correctionAvailable = (mode === 'price' || mode === 'sac' || mode === 'compare') && !sacreActive
+  const correctionActive = correctionAvailable && advanced?.indexOn
+  const reportModeLabel = (mode === 'growing' ? 'Curva' : mode === 'sac' ? 'SAC' : sacreActive ? 'SACRE' : 'Price') + (correctionActive ? ' + correção' : '')
+  const advancedCount = [sacreActive, correctionActive, balloonEnabled, costsActive].filter(Boolean).length
   const advancedSummary = mode === 'price'
-    ? 'SACRE, pagamentos extras, seguros e taxas'
-    : 'Pagamentos extras, seguros e taxas'
+    ? 'SACRE, correção monetária, pagamentos extras, seguros e taxas'
+    : mode === 'growing'
+      ? 'Pagamentos extras, seguros e taxas'
+      : 'Correção monetária, pagamentos extras, seguros e taxas'
 
   return (
     <main className="page">
@@ -324,6 +329,15 @@ export default function App() {
                   />
                 )}
 
+                {correctionAvailable && (
+                  <CorrectionOptions
+                    enabled={Boolean(advanced?.indexOn)}
+                    rate={advanced?.indexRate ?? ''}
+                    onToggle={on => setters.advanced({ ...advanced, indexOn: on, indexRate: advanced?.indexRate || '4,5' })}
+                    onRateChange={value => setters.advanced({ ...advanced, indexRate: value })}
+                  />
+                )}
+
                 <ExtrasEditor
                   enabled={balloonEnabled}
                   extras={balloons}
@@ -402,6 +416,7 @@ export default function App() {
             <ResultsPanel
               result={result}
               mode={mode}
+              sacre={sacreActive}
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}

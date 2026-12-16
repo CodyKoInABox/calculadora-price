@@ -28,7 +28,8 @@ export function createInitialScenarioState() {
     startMonth: currentYearMonth(),
     costInputs: DEFAULT_APP_STATE.costInputs,
     sacre: DEFAULT_APP_STATE.sacre,
-    trRate: DEFAULT_APP_STATE.trRate
+    trRate: DEFAULT_APP_STATE.trRate,
+    advanced: DEFAULT_APP_STATE.advanced
   }
 }
 
@@ -37,7 +38,7 @@ export const SETTABLE_FIELDS = [
   'propertyValue', 'downPayment', 'months', 'interest', 'ratePeriod', 'mode',
   'curveControls', 'activePreset', 'balloonEnabled', 'balloons', 'extraEffect',
   'scenarioA', 'scenarioB', 'activeScenario', 'direction', 'solveFor',
-  'maxPayment', 'startMonth', 'costInputs', 'sacre', 'trRate'
+  'maxPayment', 'startMonth', 'costInputs', 'sacre', 'trRate', 'advanced'
 ]
 
 const activeKey = state => (state.activeScenario === 'a' ? 'scenarioA' : 'scenarioB')
@@ -86,6 +87,7 @@ export function applyDecoded(state, decoded) {
     costInputs: s.costInputs,
     sacre: s.sacre,
     trRate: s.trRate,
+    advanced: { ...DEFAULT_APP_STATE.advanced, ...s.advanced },
     startMonth: decoded.startMonth ? decoded.startMonth : state.startMonth
   }
 
@@ -107,7 +109,8 @@ export function applyDecoded(state, decoded) {
     scenarioB: nextB,
     costInputs: s.costInputs,
     sacre: s.sacre,
-    trRate: s.trRate
+    trRate: s.trRate,
+    advanced: { ...DEFAULT_APP_STATE.advanced, ...s.advanced }
   }
   return { state: next, overrides }
 }
