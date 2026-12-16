@@ -328,17 +328,18 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
         </div>
         <div className="table-scroll">
           <table className="compare-table">
+            <caption className="sr-only">Tabela comparativa mês a mês: Tabela Price e SAC</caption>
             <thead>
               <tr>
-                <th>Mês</th>
-                <th>Regular Price</th>
-                <th>Regular SAC</th>
-                <th>Δ regular</th>
-                <th>Total Price</th>
-                <th>Total SAC</th>
-                <th>Δ total no mês</th>
-                <th>Saldo Price</th>
-                <th>Saldo SAC</th>
+                <th scope="col">Mês</th>
+                <th scope="col">Regular Price</th>
+                <th scope="col">Regular SAC</th>
+                <th scope="col">Δ regular</th>
+                <th scope="col">Total Price</th>
+                <th scope="col">Total SAC</th>
+                <th scope="col">Δ total no mês</th>
+                <th scope="col">Saldo Price</th>
+                <th scope="col">Saldo SAC</th>
               </tr>
             </thead>
             <tbody>
@@ -363,11 +364,11 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
                   : `${totalDelta > 0 ? '+' : ''}${brl.format(totalDelta)}`
                 return (
                   <tr key={month} className={extra ? 'balloon-row' : undefined}>
-                    <td>
+                    <th scope="row">
                       {month}
                       {extra && <span className="badge-balloon">EXTRA</span>}
                       <span className="month-cal">{formatInstallmentMonth(startMonth, month)}</span>
-                    </td>
+                    </th>
                     <td>{p ? brl.format(p.payment) : '—'}</td>
                     <td>{s ? brl.format(s.payment) : '—'}</td>
                     <td className={regularDeltaClass}>{regularDeltaLabel}</td>

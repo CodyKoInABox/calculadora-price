@@ -277,17 +277,18 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
         </div>
         <div className="table-scroll">
           <table className="compare-table">
+            <caption className="sr-only">Tabela comparativa mês a mês: cenário A e cenário B</caption>
             <thead>
               <tr>
-                <th>Mês</th>
-                <th>Regular A</th>
-                <th>Regular B</th>
-                <th>Δ regular</th>
-                <th>Total A</th>
-                <th>Total B</th>
-                <th>Δ total no mês</th>
-                <th>Saldo A</th>
-                <th>Saldo B</th>
+                <th scope="col">Mês</th>
+                <th scope="col">Regular A</th>
+                <th scope="col">Regular B</th>
+                <th scope="col">Δ regular</th>
+                <th scope="col">Total A</th>
+                <th scope="col">Total B</th>
+                <th scope="col">Δ total no mês</th>
+                <th scope="col">Saldo A</th>
+                <th scope="col">Saldo B</th>
               </tr>
             </thead>
             <tbody>
@@ -313,11 +314,11 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
                   : `${totalDelta > 0 ? '+' : ''}${brl.format(totalDelta)}`
                 return (
                   <tr key={month} className={extra ? 'balloon-row' : undefined}>
-                    <td>
+                    <th scope="row">
                       {month}
                       {extra && <span className="badge-balloon">EXTRA</span>}
                       <span className="month-cal">{formatInstallmentMonth(startMonth, month)}</span>
-                    </td>
+                    </th>
                     <td>{rowA ? brl.format(rowA.payment) : '—'}</td>
                     <td>{rowB ? brl.format(rowB.payment) : '—'}</td>
                     <td className={regularDeltaClass}>{regularDeltaLabel}</td>

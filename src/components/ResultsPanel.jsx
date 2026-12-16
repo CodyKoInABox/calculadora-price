@@ -290,16 +290,17 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
         </div>
         <div className="table-scroll">
           <table>
+            <caption className="sr-only">Tabela de amortização mês a mês</caption>
             <thead>
               <tr>
-                <th>Mês</th>
-                <th>Parcela regular</th>
-                <th>Juros</th>
-                <th>Amortização</th>
-                <th>Extra</th>
-                <th>Desembolso total</th>
-                {result.totalCorrection > 0 && <th>Correção TR</th>}
-                <th>Saldo</th>
+                <th scope="col">Mês</th>
+                <th scope="col">Parcela regular</th>
+                <th scope="col">Juros</th>
+                <th scope="col">Amortização</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Desembolso total</th>
+                {result.totalCorrection > 0 && <th scope="col">Correção TR</th>}
+                <th scope="col">Saldo</th>
               </tr>
             </thead>
             <tbody>
@@ -311,12 +312,12 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
                     row.interestFloorApplied ? 'interest-floor-row' : ''
                   ].filter(Boolean).join(' ') || undefined}
                 >
-                  <td>
+                  <th scope="row">
                     {row.month}
                     {row.balloon > 0 && <span className="badge-balloon">EXTRA</span>}
                     {row.interestFloorApplied && <span className="badge-floor">PISO DE JUROS</span>}
                     <span className="month-cal">{formatInstallmentMonth(startMonth, row.month)}</span>
-                  </td>
+                  </th>
                   <td>{brl.format(row.payment)}</td>
                   <td>{brl.format(row.interest)}</td>
                   <td>{brl.format(row.amortization)}</td>
