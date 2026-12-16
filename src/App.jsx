@@ -17,6 +17,7 @@ import TermField from './components/TermField'
 import ModeTabs from './components/ModeTabs'
 import AdvancedOptions from './components/AdvancedOptions'
 import { parseMoney } from './engine/math'
+import { EMPTY_COST_INPUTS } from './engine/costs'
 import { downPaymentHint } from './formHints'
 import ExtrasEditor from './components/ExtrasEditor'
 import { useCurveEditor } from './hooks/useCurveEditor'
@@ -99,6 +100,7 @@ export default function App() {
   const isSimple = mode === 'price' || mode === 'sac' || mode === 'growing'
   const downHint = downPaymentHint(propertyValue, downPayment)
   const costsActive = Object.values(costInputs || {}).some(v => parseMoney(v) > 0)
+  const scenarioCostsActive = Object.values(currentScenario.costInputs ?? costInputs ?? {}).some(v => parseMoney(v) > 0)
   const sacreActive = mode === 'price' && sacre && !isInverse
   const correctionAvailable = (mode === 'price' || mode === 'sac' || mode === 'compare') && !sacreActive
   const correctionActive = correctionAvailable && advanced?.indexOn
@@ -190,9 +192,21 @@ export default function App() {
                 />
               </div>
 
+              <div className="field">
+                <span className="field-label" id={systemLabelId}>Formato das parcelas</span>
+                <div className="segmented" role="group" aria-labelledby={systemLabelId}>
+                  <button type="button" className={currentScenario.system !== 'sac' ? 'active' : ''} aria-pressed={currentScenario.system !== 'sac'} onClick={() => updateActiveScenario({ system: 'price' })}>
+                    Fixas (Price)
+                  </button>
+                  <button type="button" className={currentScenario.system === 'sac' ? 'active' : ''} aria-pressed={currentScenario.system === 'sac'} onClick={() => updateActiveScenario({ system: 'sac' })}>
+                    Decrescentes (SAC)
+                  </button>
+                </div>
+              </div>
+
               <AdvancedOptions
-                activeCount={currentScenario.balloonEnabled ? 1 : 0}
-                summary="Pagamentos extras deste cenário"
+                activeCount={(currentScenario.balloonEnabled ? 1 : 0) + (scenarioCostsActive ? 1 : 0)}
+                summary="Pagamentos extras, seguros e taxas deste cenário"
               >
                 <ExtrasEditor
                   enabled={currentScenario.balloonEnabled}
@@ -203,6 +217,14 @@ export default function App() {
                   onAdd={addScenarioBalloon}
                   onPatch={patchScenarioBalloon}
                   onRemove={removeScenarioBalloon}
+                />
+
+                <CostsEditor
+                  values={currentScenario.costInputs ?? costInputs ?? EMPTY_COST_INPUTS}
+                  canFinance={false}
+                  onChange={patch => updateActiveScenario({
+                    costInputs: { ...(currentScenario.costInputs ?? costInputs ?? EMPTY_COST_INPUTS), ...patch }
+                  })}
                 />
               </AdvancedOptions>
             </div>
@@ -409,6 +431,7 @@ export default function App() {
             <AbComparePanel
               a={abResult?.a}
               b={abResult?.b}
+              systems={[scenarioA.system ?? 'price', scenarioB.system ?? 'price']}
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportAbCompareCsv(abResult?.a?.schedule, abResult?.b?.schedule, startMonth)}

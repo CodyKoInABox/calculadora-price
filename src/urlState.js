@@ -139,6 +139,8 @@ function encodeScenario(prefix, scenario, params) {
     const ex = encodeExtras(scenario.balloons, months)
     if (ex) params.set(`${prefix}ex`, ex)
   }
+  if (scenario.system === 'sac') params.set(`${prefix}s`, 'sac')
+  encodeCosts(scenario.costInputs, params, prefix)
 }
 
 function encodeStartMonth(state, params) {
@@ -174,6 +176,9 @@ function decodeScenario(prefix, params, fallback) {
     base.balloonEnabled = true
     base.balloons = decodeExtras(ex, base.months)
   }
+  if (params.get(`${prefix}s`) === 'sac') base.system = 'sac'
+  const costInputs = decodeCosts(params, prefix)
+  if (costInputs) base.costInputs = costInputs
   return base
 }
 
@@ -256,41 +261,41 @@ export function encodeState(state) {
   return params
 }
 
-function encodeCosts(costInputs, params) {
+function encodeCosts(costInputs, params, prefix = '') {
   if (!costInputs) return
   const costs = parseCostInputs(costInputs)
-  if (costs.upfront > 0) params.set('tu', moneyParam(costs.upfront))
-  if (costs.monthlyAdmin > 0) params.set('ta', moneyParam(costs.monthlyAdmin))
-  if (costs.mipMonthly > 0) params.set('mip', String(costs.mipMonthly))
-  if (costs.dfiAnnual > 0) params.set('dfi', String(costs.dfiAnnual))
+  if (costs.upfront > 0) params.set(`${prefix}tu`, moneyParam(costs.upfront))
+  if (costs.monthlyAdmin > 0) params.set(`${prefix}ta`, moneyParam(costs.monthlyAdmin))
+  if (costs.mipMonthly > 0) params.set(`${prefix}mip`, String(costs.mipMonthly))
+  if (costs.dfiAnnual > 0) params.set(`${prefix}dfi`, String(costs.dfiAnnual))
   if (costInputs.iof === '1') {
-    params.set('iof', '1')
+    params.set(`${prefix}iof`, '1')
     const daily = parseNum(String(costInputs.iofDaily ?? '').replace(',', '.'))
     const fixed = parseNum(String(costInputs.iofFixed ?? '').replace(',', '.'))
-    if (daily != null && daily >= 0 && daily !== 0.0082) params.set('iofd', String(daily))
-    if (fixed != null && fixed >= 0 && fixed !== 0.38) params.set('ioff', String(fixed))
+    if (daily != null && daily >= 0 && daily !== 0.0082) params.set(`${prefix}iofd`, String(daily))
+    if (fixed != null && fixed >= 0 && fixed !== 0.38) params.set(`${prefix}ioff`, String(fixed))
   }
-  if (costInputs.financeCharges === '1') params.set('fin', '1')
+  if (costInputs.financeCharges === '1') params.set(`${prefix}fin`, '1')
 }
 
-function decodeCosts(params) {
+function decodeCosts(params, prefix = '') {
   const costInputs = {}
-  const tu = parseNum(params.get('tu'))
+  const tu = parseNum(params.get(`${prefix}tu`))
   if (tu != null && tu > 0) costInputs.upfront = formatMoney(tu)
-  const ta = parseNum(params.get('ta'))
+  const ta = parseNum(params.get(`${prefix}ta`))
   if (ta != null && ta > 0) costInputs.monthlyAdmin = formatMoney(ta)
-  const mip = parseNum(params.get('mip'))
+  const mip = parseNum(params.get(`${prefix}mip`))
   if (mip != null && mip > 0) costInputs.mipMonthly = String(mip).replace('.', ',')
-  const dfi = parseNum(params.get('dfi'))
+  const dfi = parseNum(params.get(`${prefix}dfi`))
   if (dfi != null && dfi > 0) costInputs.dfiAnnual = String(dfi).replace('.', ',')
-  if (params.get('iof') === '1') {
+  if (params.get(`${prefix}iof`) === '1') {
     costInputs.iof = '1'
-    const daily = parseNum(params.get('iofd'))
-    const fixed = parseNum(params.get('ioff'))
+    const daily = parseNum(params.get(`${prefix}iofd`))
+    const fixed = parseNum(params.get(`${prefix}ioff`))
     costInputs.iofDaily = String(daily != null && daily >= 0 ? daily : 0.0082).replace('.', ',')
     costInputs.iofFixed = String(fixed != null && fixed >= 0 ? fixed : 0.38).replace('.', ',')
   }
-  if (params.get('fin') === '1') costInputs.financeCharges = '1'
+  if (params.get(`${prefix}fin`) === '1') costInputs.financeCharges = '1'
   return Object.keys(costInputs).length ? { ...EMPTY_COST_INPUTS, ...costInputs } : null
 }
 
