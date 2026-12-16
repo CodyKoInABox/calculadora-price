@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
 import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
 import { brl, formatInstallmentMonth, monthCashOut } from '../format'
@@ -142,7 +142,7 @@ export default function AbComparePanel({ a, b, startMonth, onStartMonthChange, o
       <section className="panel empty">
         <div className="empty-icon">↗</div>
         <h2 className="panel-title">Sua comparação A vs B aparecerá aqui</h2>
-        <p>Ajuste taxa, prazo, entrada e extras de cada cenário e clique em calcular.</p>
+        <p>Ajuste taxa, prazo, entrada e extras de cada proposta; o resultado se atualiza sozinho.</p>
       </section>
     )
   }

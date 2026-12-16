@@ -140,7 +140,7 @@ export default function ComparePanel({ price, sac, startMonth, onStartMonthChang
       <section className="panel empty">
         <div className="empty-icon">↗</div>
         <h2 className="panel-title">Sua comparação aparecerá aqui</h2>
-        <p>Preencha os dados e clique em calcular para ver Price e SAC lado a lado.</p>
+        <p>Preencha os dados para ver Price e SAC lado a lado.</p>
       </section>
     )
   }

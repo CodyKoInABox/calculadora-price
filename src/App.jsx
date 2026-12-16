@@ -91,8 +91,9 @@ export default function App() {
   const inverseSolved = isInverse
     ? (result?.solved ? result : (compareResult?.price?.solved ? compareResult.price : null))
     : null
-  const showSolvedDown = inverseSolved?.solved === 'down'
-  const showSolvedProperty = inverseSolved?.solved === 'principal'
+  // Só no Price ou SAC? o campo mostra o valor calculado (com o da SAC na dica); na simulação simples ele já é o destaque do resultado.
+  const showSolvedDown = mode === 'compare' && inverseSolved?.solved === 'down'
+  const showSolvedProperty = mode === 'compare' && inverseSolved?.solved === 'principal'
   const isSimple = mode === 'price' || mode === 'growing'
   const downHint = downPaymentHint(propertyValue, downPayment)
   const costsActive = Object.values(costInputs || {}).some(v => parseMoney(v) > 0)
@@ -339,10 +340,8 @@ export default function App() {
           )}
 
           {formError && <p className="form-error" role="alert">{formError}</p>}
+          {solving && <p className="form-status" role="status">Calculando o limite…</p>}
           <div className="form-actions">
-            <button className="calculate" type="button" onClick={() => runSimulate()}>
-              {isInverse ? (solving ? 'Calculando…' : 'Calcular limite') : 'Calcular'}
-            </button>
             <button className="share-link" type="button" onClick={onCopyLink}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
