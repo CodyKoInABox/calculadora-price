@@ -11,6 +11,15 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      // Tema salvo (src/theme.js) antes da primeira pintura, para não piscar claro → escuro.
+      (function () {
+        var pref = 'auto'
+        try { pref = localStorage.getItem('calculadora-price:theme') || 'auto' } catch (e) {}
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#151922" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content="Calculadora Price Avançada" />

@@ -1,7 +1,8 @@
 /*
  * Design tokens da Calculadora PRICE.
  * Toda cor, espaçamento, raio, sombra e tamanho de fonte da interface sai daqui.
- * O tema escuro troca só os tokens de cor (prefers-color-scheme).
+ * O tema escuro troca só os tokens de cor. <html data-theme> é definido antes da
+ * primeira pintura (index.html) e pelo seletor de tema (src/theme.js): automático, claro ou escuro.
  */
 :root {
   color-scheme: light dark;
@@ -97,49 +98,50 @@
   --shadow-lg: 0 24px 64px rgba(16, 20, 40, .22);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0d1017;
-    --color-surface: #151922;
-    --color-surface-2: #1b202c;
-    --color-surface-3: #232937;
-    --color-border: #2a3141;
-    --color-border-strong: #3b4457;
-    --color-text: #e9ebf3;
-    --color-text-2: #c4c9d6;
-    --color-muted: #9ca3b5;
+:root[data-theme='light'] { color-scheme: light; }
 
-    --color-primary: #a9a5ff;
-    --color-primary-hover: #c3c0ff;
-    --color-primary-soft: #24234a;
-    --color-primary-line: #3b3a70;
-    --color-on-primary: #14133a;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0d1017;
+  --color-surface: #151922;
+  --color-surface-2: #1b202c;
+  --color-surface-3: #232937;
+  --color-border: #2a3141;
+  --color-border-strong: #3b4457;
+  --color-text: #e9ebf3;
+  --color-text-2: #c4c9d6;
+  --color-muted: #9ca3b5;
 
-    --color-b: #5fd3c1;
-    --color-b-soft: #13302c;
-    --color-b-line: #22544c;
+  --color-primary: #a9a5ff;
+  --color-primary-hover: #c3c0ff;
+  --color-primary-soft: #24234a;
+  --color-primary-line: #3b3a70;
+  --color-on-primary: #14133a;
 
-    --color-success: #5ad19e;
-    --color-success-soft: #12312a;
-    --color-danger: #ff9393;
-    --color-danger-soft: #3a1b1f;
-    --color-danger-line: #5e2a2f;
-    --color-warning: #f2b860;
-    --color-warning-soft: #352712;
-    --color-warning-line: #5a4220;
+  --color-b: #5fd3c1;
+  --color-b-soft: #13302c;
+  --color-b-line: #22544c;
 
-    --color-focus: rgba(169, 165, 255, .4);
-    --color-scrim: rgba(0, 0, 0, .62);
+  --color-success: #5ad19e;
+  --color-success-soft: #12312a;
+  --color-danger: #ff9393;
+  --color-danger-soft: #3a1b1f;
+  --color-danger-line: #5e2a2f;
+  --color-warning: #f2b860;
+  --color-warning-soft: #352712;
+  --color-warning-line: #5a4220;
 
-    --chart-1: #a9a5ff;
-    --chart-2: #f2b860;
-    --chart-3: #5ad19e;
-    --chart-4: #7d8598;
-    --chart-grid: rgba(233, 235, 243, .08);
-    --chart-text: #9ca3b5;
+  --color-focus: rgba(169, 165, 255, .4);
+  --color-scrim: rgba(0, 0, 0, .62);
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
-    --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
-  }
+  --chart-1: #a9a5ff;
+  --chart-2: #f2b860;
+  --chart-3: #5ad19e;
+  --chart-4: #7d8598;
+  --chart-grid: rgba(233, 235, 243, .08);
+  --chart-text: #9ca3b5;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
 }
