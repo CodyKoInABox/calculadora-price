@@ -1,6 +1,5 @@
 import { useEffect, useId, useReducer } from 'react'
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
-import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
 import ScenariosPanel from './components/ScenariosPanel'
@@ -20,6 +19,7 @@ import { useShareLink } from './hooks/useShareLink'
 import { useUrlStateSync } from './hooks/useUrlStateSync'
 import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { createInitialScenarioState, scenarioReducer } from './scenarioReducer'
+import { loadExportPdf } from './exportPdfLoader'
 
 const DIRECTION_HINTS = {
   forward: 'Informe imóvel, entrada, prazo e juros para ver a parcela.',
@@ -415,7 +415,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportAbCompareCsv(abResult?.a?.schedule, abResult?.b?.schedule, startMonth)}
-              onExportPdf={() => exportAbReport(abResult)}
+              onExportPdf={() => loadExportPdf().then(m => m.exportAbReport(abResult))}
             />
           )}
           {mode === 'compare' && (
@@ -425,7 +425,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportCompareCsv(compareResult?.price?.schedule, compareResult?.sac?.schedule, startMonth)}
-              onExportPdf={() => exportCompareReport(compareResult, { rateLabel })}
+              onExportPdf={() => loadExportPdf().then(m => m.exportCompareReport(compareResult, { rateLabel }))}
             />
           )}
           {mode !== 'ab' && mode !== 'compare' && (
@@ -435,7 +435,7 @@ export default function App() {
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}
-              onExportPdf={() => exportScheduleReport(result, { startMonth, modeLabel: reportModeLabel, rateLabel })}
+              onExportPdf={() => loadExportPdf().then(m => m.exportScheduleReport(result, { startMonth, modeLabel: reportModeLabel, rateLabel }))}
             />
           )}
         </div>
