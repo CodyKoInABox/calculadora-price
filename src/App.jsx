@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { curvePresets, parseMoney, simulateFinancing, monthlyToAnnual } from './engine/math'
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
-import { applyUrlToHistory, buildShareUrl, decodeState } from './urlState'
+import { buildShareUrl } from './urlState'
 import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import { solveInBackground } from './solverClient'
 import { computeCost, parseCostInputs } from './engine/costs'
@@ -20,6 +20,7 @@ import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
 import { prepareScheduleInputs, runScenario, toMonthlyRate } from './appState'
+import { useUrlStateSync } from './hooks/useUrlStateSync'
 import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { applyDecoded, copyScenarioAToB, createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 
@@ -52,7 +53,6 @@ export default function App() {
   const [formError, setFormError] = useState(null)
   const curveRaf = useRef(null)
   const solveToken = useRef(0)
-  const urlSyncReady = useRef(false)
   const shareCopiedTimer = useRef(null)
   const propertyId = useId()
   const downId = useId()
@@ -242,56 +242,7 @@ export default function App() {
     onDeleteScenario, onCompareScenarios, onExportScenarios, onImportScenarios
   } = useSavedScenarios(scenario, applyState)
 
-  useEffect(() => {
-    const decoded = decodeState(window.location.search)
-    if (!decoded) {
-      runSimulate()
-      urlSyncReady.current = true
-      return
-    }
-
-    applyState(decoded)
-
-    // Allow URL writes after hydrate setters flush
-    requestAnimationFrame(() => {
-      urlSyncReady.current = true
-    })
-    // initial only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (!urlSyncReady.current) return
-    const timer = setTimeout(() => {
-      applyUrlToHistory({
-        propertyValue,
-        downPayment,
-        months,
-        interest,
-        ratePeriod,
-        mode,
-        direction,
-        solveFor,
-        maxPayment,
-        extraEffect,
-        balloonEnabled,
-        balloons,
-        activePreset,
-        curveControls,
-        scenarioA,
-        scenarioB,
-        startMonth,
-        costInputs,
-        sacre,
-        trRate
-      })
-    }, 150)
-    return () => clearTimeout(timer)
-  }, [
-    propertyValue, downPayment, months, interest, ratePeriod, mode, direction,
-    solveFor, maxPayment, extraEffect, balloonEnabled, balloons, activePreset,
-    curveControls, scenarioA, scenarioB, startMonth, costInputs, sacre, trRate
-  ])
+  const urlSyncReady = useUrlStateSync(scenario, { applyState, runSimulate })
 
   useEffect(() => () => {
     if (shareCopiedTimer.current) clearTimeout(shareCopiedTimer.current)
@@ -365,7 +316,7 @@ export default function App() {
     if (!urlSyncReady.current) return
     const timer = setTimeout(() => runSimulate(), 350)
     return () => clearTimeout(timer)
-  }, [runSimulate])
+  }, [runSimulate, urlSyncReady])
 
   const addBalloon = () => dispatch({ type: 'addBalloon' })
 
