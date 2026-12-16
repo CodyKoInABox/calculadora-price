@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { curvePresets, parseMoney, simulateFinancing, monthlyToAnnual } from './engine/math'
-import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number, currentYearMonth } from './format'
-import { DEFAULT_DOWN, DEFAULT_INTEREST, DEFAULT_MAX_PAYMENT, DEFAULT_MONTHS, DEFAULT_PROPERTY } from './defaults'
+import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
 import { applyUrlToHistory, buildShareUrl, decodeState, encodeState } from './urlState'
 import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import { solveInBackground } from './solverClient'
-import { computeCost, EMPTY_COST_INPUTS, parseCostInputs } from './engine/costs'
+import { computeCost, parseCostInputs } from './engine/costs'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
 import { parseTrInput } from './engine/sacre'
@@ -22,8 +21,9 @@ import { AuthorCredit, FeedbackLink, SiteFooter } from './components/SiteMeta'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
-import { DEFAULT_APP_STATE, cloneExtras, cloneScenario, defaultScenarioA, defaultScenarioB, getStorage, prepareScheduleInputs, runScenario, toMonthlyRate, newExtra } from './appState'
+import { getStorage, prepareScheduleInputs, runScenario, toMonthlyRate } from './appState'
 import { saveBlob } from './download'
+import { applyDecoded, copyScenarioAToB, createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 
 const DIRECTION_HINTS = {
   forward: 'Informe imóvel, entrada, prazo e juros para ver a parcela.',
@@ -38,34 +38,20 @@ const MODE_HINTS = {
 }
 
 export default function App() {
-  const [propertyValue, setPropertyValue] = useState(number.format(DEFAULT_PROPERTY))
-  const [downPayment, setDownPayment] = useState(number.format(DEFAULT_DOWN))
-  const [months, setMonths] = useState(DEFAULT_MONTHS)
-  const [interest, setInterest] = useState(DEFAULT_INTEREST)
-  const [ratePeriod, setRatePeriod] = useState('am')
-  const [mode, setMode] = useState('price')
-  const [curveControls, setCurveControls] = useState([...curvePresets.linear])
-  const [activePreset, setActivePreset] = useState('linear')
-  const [balloonEnabled, setBalloonEnabled] = useState(false)
-  const [balloons, setBalloons] = useState([])
-  const [extraEffect, setExtraEffect] = useState('payment')
-  const [scenarioA, setScenarioA] = useState(defaultScenarioA)
-  const [scenarioB, setScenarioB] = useState(defaultScenarioB)
-  const [activeScenario, setActiveScenario] = useState('a')
-  const [direction, setDirection] = useState('forward')
-  const [solveFor, setSolveFor] = useState('principal')
-  const [maxPayment, setMaxPayment] = useState(number.format(DEFAULT_MAX_PAYMENT))
+  const [scenario, dispatch] = useReducer(scenarioReducer, undefined, createInitialScenarioState)
+  const {
+    propertyValue, downPayment, months, interest, ratePeriod, mode, curveControls,
+    activePreset, balloonEnabled, balloons, extraEffect, scenarioA, scenarioB,
+    activeScenario, direction, solveFor, maxPayment, startMonth, costInputs, sacre, trRate
+  } = scenario
+  const setField = useCallback((field, value) => dispatch({ type: 'set', field, value }), [])
   const [result, setResult] = useState(null)
   const [compareResult, setCompareResult] = useState(null)
   const [abResult, setAbResult] = useState(null)
   const [shareCopied, setShareCopied] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [startMonth, setStartMonth] = useState(currentYearMonth)
   const [solving, setSolving] = useState(false)
   const [formError, setFormError] = useState(null)
-  const [costInputs, setCostInputs] = useState(EMPTY_COST_INPUTS)
-  const [sacre, setSacre] = useState(false)
-  const [trRate, setTrRate] = useState('')
   const [saved, setSaved] = useState(() => readSaved(getStorage()))
   const [savedError, setSavedError] = useState(null)
   const [multiCompare, setMultiCompare] = useState(null)
@@ -136,14 +122,7 @@ export default function App() {
       }
     }
 
-    const syncSolvedFields = out => {
-      if (!out || out.error || !out.solved) return
-      if (out.solved === 'principal') {
-        setPropertyValue(number.format(out.property))
-      } else if (out.solved === 'down') {
-        setDownPayment(number.format(out.down))
-      }
-    }
+    const syncSolvedFields = out => dispatch({ type: 'applySolved', out })
 
     if (nextMode === 'ab') {
       const outA = runScenario(property, nextA)
@@ -261,58 +240,10 @@ export default function App() {
   }, [saved])
 
   const applyState = decoded => {
-    const s = {
-      ...DEFAULT_APP_STATE,
-      ...decoded,
-      scenarioA: decoded.scenarioA ?? scenarioA,
-      scenarioB: decoded.scenarioB ?? scenarioB
-    }
-    const nextBalloons = cloneExtras(s.balloons)
-    const nextA = cloneScenario(s.scenarioA)
-    const nextB = cloneScenario(s.scenarioB)
-    const nextControls = [...s.curveControls]
+    const { overrides } = applyDecoded(scenario, decoded)
+    dispatch({ type: 'applyDecoded', decoded })
 
-    setPropertyValue(s.propertyValue)
-    setDownPayment(s.downPayment)
-    setMonths(s.months)
-    setInterest(s.interest)
-    setRatePeriod(s.ratePeriod)
-    setMode(s.mode)
-    setDirection(s.direction)
-    setSolveFor(s.solveFor)
-    setMaxPayment(s.maxPayment)
-    setExtraEffect(s.extraEffect)
-    setBalloonEnabled(s.balloonEnabled)
-    setBalloons(nextBalloons)
-    setActivePreset(s.activePreset)
-    setCurveControls(nextControls)
-    setScenarioA(nextA)
-    setScenarioB(nextB)
-    setCostInputs(s.costInputs)
-    setSacre(s.sacre)
-    setTrRate(s.trRate)
-    if (decoded.startMonth) setStartMonth(decoded.startMonth)
-
-    runSimulate({
-      propertyValue: s.propertyValue,
-      downPayment: s.downPayment,
-      months: s.months,
-      interest: s.interest,
-      ratePeriod: s.ratePeriod,
-      mode: s.mode,
-      direction: s.direction,
-      solveFor: s.solveFor,
-      maxPayment: s.maxPayment,
-      extraEffect: s.extraEffect,
-      balloonEnabled: s.balloonEnabled,
-      balloons: nextBalloons,
-      curveControls: nextControls,
-      scenarioA: nextA,
-      scenarioB: nextB,
-      costInputs: s.costInputs,
-      sacre: s.sacre,
-      trRate: s.trRate
-    })
+    runSimulate(overrides)
   }
 
   const onSaveScenario = name => {
@@ -471,22 +402,22 @@ export default function App() {
   latest.current = { runSimulate, direction }
 
   const onCurveChange = useCallback((next, presetId) => {
-    setCurveControls(next)
-    setActivePreset(presetId)
+    setField('curveControls', next)
+    setField('activePreset', presetId)
     if (latest.current.direction === 'inverse') return
     if (curveRaf.current) cancelAnimationFrame(curveRaf.current)
     curveRaf.current = requestAnimationFrame(() => {
       curveRaf.current = null
       latest.current.runSimulate({ curveControls: next, mode: 'growing' })
     })
-  }, [])
+  }, [setField])
 
   const onPreset = useCallback((id) => {
     const next = [...curvePresets[id]]
-    setCurveControls(next)
-    setActivePreset(id)
+    setField('curveControls', next)
+    setField('activePreset', id)
     latest.current.runSimulate({ curveControls: next, mode: 'growing' })
-  }, [])
+  }, [setField])
 
   useEffect(() => {
     if (!urlSyncReady.current) return
@@ -494,78 +425,34 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [runSimulate])
 
-  const addBalloon = () => {
-    setBalloons(prev => [...prev, newExtra()])
-  }
+  const addBalloon = () => dispatch({ type: 'addBalloon' })
 
-  const toggleBalloons = checked => {
-    setBalloonEnabled(checked)
-    if (checked && balloons.length === 0) {
-      setBalloons([newExtra()])
-    }
-  }
+  const toggleBalloons = checked => dispatch({ type: 'toggleBalloons', checked })
 
-  const patchBalloon = (id, patch) => {
-    setBalloons(prev => prev.map(b => b.id === id ? { ...b, ...patch } : b))
-  }
+  const patchBalloon = (id, patch) => dispatch({ type: 'patchBalloon', id, patch })
 
-  const updateActiveScenario = patch => {
-    const setter = activeScenario === 'a' ? setScenarioA : setScenarioB
-    setter(prev => ({ ...prev, ...patch }))
-  }
+  const removeBalloon = id => dispatch({ type: 'removeBalloon', id })
 
-  const addScenarioBalloon = () => {
-    const setter = activeScenario === 'a' ? setScenarioA : setScenarioB
-    setter(prev => ({
-      ...prev,
-      balloons: [...prev.balloons, newExtra()]
-    }))
-  }
+  const updateActiveScenario = patch => dispatch({ type: 'updateActiveScenario', patch })
 
-  const toggleScenarioBalloons = checked => {
-    const setter = activeScenario === 'a' ? setScenarioA : setScenarioB
-    setter(prev => {
-      const balloonsNext = checked && prev.balloons.length === 0
-        ? [newExtra()]
-        : prev.balloons
-      return { ...prev, balloonEnabled: checked, balloons: balloonsNext }
-    })
-  }
+  const addScenarioBalloon = () => dispatch({ type: 'addScenarioBalloon' })
 
-  const patchScenarioBalloon = (id, patch) => {
-    const setter = activeScenario === 'a' ? setScenarioA : setScenarioB
-    setter(prev => ({
-      ...prev,
-      balloons: prev.balloons.map(b => b.id === id ? { ...b, ...patch } : b)
-    }))
-  }
+  const toggleScenarioBalloons = checked => dispatch({ type: 'toggleScenarioBalloons', checked })
 
-  const removeScenarioBalloon = id => {
-    const setter = activeScenario === 'a' ? setScenarioA : setScenarioB
-    setter(prev => ({
-      ...prev,
-      balloons: prev.balloons.filter(b => b.id !== id)
-    }))
-  }
+  const patchScenarioBalloon = (id, patch) => dispatch({ type: 'patchScenarioBalloon', id, patch })
+
+  const removeScenarioBalloon = id => dispatch({ type: 'removeScenarioBalloon', id })
 
   const copyAtoB = () => {
-    const next = {
-      downPayment: scenarioA.downPayment,
-      months: scenarioA.months,
-      interest: scenarioA.interest,
-      ratePeriod: scenarioA.ratePeriod || 'am',
-      balloonEnabled: scenarioA.balloonEnabled,
-      balloons: cloneExtras(scenarioA.balloons),
-      extraEffect: scenarioA.extraEffect || 'payment'
-    }
-    setScenarioB(next)
+    const next = copyScenarioAToB(scenarioA)
+    dispatch({ type: 'copyAToB', scenarioB: next })
     runSimulate({ mode: 'ab', scenarioB: next })
   }
 
   const moneyChange = setter => e => setter(formatMoneyInput(e.target.value))
 
   const selectMode = next => {
-    setMode(next)
+    setField('mode', next)
     runSimulate({ mode: next })
   }
 
@@ -612,7 +499,7 @@ export default function App() {
                   type="button"
                   className={direction === 'forward' ? 'active' : ''}
                   onClick={() => {
-                    setDirection('forward')
+                    setField('direction', 'forward')
                     runSimulate({ direction: 'forward' })
                   }}
                 >
@@ -622,7 +509,7 @@ export default function App() {
                   type="button"
                   className={direction === 'inverse' ? 'active' : ''}
                   onClick={() => {
-                    setDirection('inverse')
+                    setField('direction', 'inverse')
                     runSimulate({ direction: 'inverse' })
                   }}
                 >
@@ -638,7 +525,7 @@ export default function App() {
               <label htmlFor={propertyId}>Valor total do bem</label>
               <div className="input-wrap">
                 <span className="prefix">R$</span>
-                <input id={propertyId} className="has-prefix" value={propertyValue} onChange={moneyChange(setPropertyValue)} inputMode="decimal" />
+                <input id={propertyId} className="has-prefix" value={propertyValue} onChange={moneyChange((value => setField('propertyValue', value)))} inputMode="decimal" />
               </div>
             </div>
           )}
@@ -666,9 +553,9 @@ export default function App() {
             <SacreOptions
               enabled={sacre}
               disabled={isInverse}
-              onToggle={setSacre}
+              onToggle={(value => setField('sacre', value))}
               trValue={trRate}
-              onTrChange={setTrRate}
+              onTrChange={(value => setField('trRate', value))}
             />
           )}
 
@@ -676,10 +563,10 @@ export default function App() {
             <>
               <div className="scenario-tabs">
                 <div className="segmented">
-                  <button type="button" className={activeScenario === 'a' ? 'active' : ''} onClick={() => setActiveScenario('a')}>
+                  <button type="button" className={activeScenario === 'a' ? 'active' : ''} onClick={() => setField('activeScenario', 'a')}>
                     Cenário A
                   </button>
-                  <button type="button" className={activeScenario === 'b' ? 'active' : ''} onClick={() => setActiveScenario('b')}>
+                  <button type="button" className={activeScenario === 'b' ? 'active' : ''} onClick={() => setField('activeScenario', 'b')}>
                     Cenário B
                   </button>
                 </div>
@@ -754,7 +641,7 @@ export default function App() {
                         type="button"
                         className={solveFor === 'principal' ? 'active' : ''}
                         onClick={() => {
-                          setSolveFor('principal')
+                          setField('solveFor', 'principal')
                           runSimulate({ solveFor: 'principal', direction: 'inverse' })
                         }}
                       >
@@ -764,7 +651,7 @@ export default function App() {
                         type="button"
                         className={solveFor === 'down' ? 'active' : ''}
                         onClick={() => {
-                          setSolveFor('down')
+                          setField('solveFor', 'down')
                           runSimulate({ solveFor: 'down', direction: 'inverse' })
                         }}
                       >
@@ -781,14 +668,14 @@ export default function App() {
                         id={maxPaymentId}
                         className="has-prefix"
                         value={maxPayment}
-                        onChange={moneyChange(setMaxPayment)}
+                        onChange={moneyChange((value => setField('maxPayment', value)))}
                         inputMode="decimal"
                       />
                     </div>
                     <p className="footnote">Pagamentos extras não entram neste limite.</p>
                   </div>
 
-                  <IncomeLimit onApply={value => setMaxPayment(value)} />
+                  <IncomeLimit onApply={value => setField('maxPayment', value)} />
                 </>
               )}
 
@@ -797,7 +684,7 @@ export default function App() {
                   <label htmlFor={downId}>Entrada</label>
                   <div className="input-wrap">
                     <span className="prefix">R$</span>
-                    <input id={downId} className="has-prefix" value={downPayment} onChange={moneyChange(setDownPayment)} inputMode="decimal" />
+                    <input id={downId} className="has-prefix" value={downPayment} onChange={moneyChange((value => setField('downPayment', value)))} inputMode="decimal" />
                   </div>
                 </div>
               )}
@@ -848,7 +735,7 @@ export default function App() {
                 <div className="field">
                   <label htmlFor={monthsId}>Prazo</label>
                   <div className="input-wrap">
-                    <input id={monthsId} type="number" value={months} min={1} max={600} className="has-suffix" onChange={e => setMonths(e.target.value)} />
+                    <input id={monthsId} type="number" value={months} min={1} max={600} className="has-suffix" onChange={e => setField('months', e.target.value)} />
                     <span className="suffix">meses</span>
                   </div>
                 </div>
@@ -856,10 +743,10 @@ export default function App() {
                   id={interestId}
                   interest={interest}
                   ratePeriod={ratePeriod}
-                  onInterestChange={setInterest}
+                  onInterestChange={(value => setField('interest', value))}
                   onPeriodChange={(nextPeriod, nextInterest) => {
-                    setRatePeriod(nextPeriod)
-                    setInterest(nextInterest)
+                    setField('ratePeriod', nextPeriod)
+                    setField('interest', nextInterest)
                   }}
                 />
               </div>
@@ -881,15 +768,15 @@ export default function App() {
                 extras={balloons}
                 extraEffect={extraEffect}
                 onToggle={toggleBalloons}
-                onEffectChange={setExtraEffect}
+                onEffectChange={(value => setField('extraEffect', value))}
                 onAdd={addBalloon}
                 onPatch={patchBalloon}
-                onRemove={id => setBalloons(prev => prev.filter(b => b.id !== id))}
+                onRemove={removeBalloon}
               />
 
               <CostsEditor
                 values={costInputs}
-                onChange={patch => setCostInputs(prev => ({ ...prev, ...patch }))}
+                onChange={patch => dispatch({ type: 'patchCosts', patch })}
               />
             </>
           )}
@@ -930,7 +817,7 @@ export default function App() {
               a={abResult?.a}
               b={abResult?.b}
               startMonth={startMonth}
-              onStartMonthChange={setStartMonth}
+              onStartMonthChange={(value => setField('startMonth', value))}
               onExport={() => exportAbCompareCsv(abResult?.a?.schedule, abResult?.b?.schedule, startMonth)}
               onExportPdf={() => exportAbReport(abResult)}
             />
@@ -940,7 +827,7 @@ export default function App() {
               price={compareResult?.price}
               sac={compareResult?.sac}
               startMonth={startMonth}
-              onStartMonthChange={setStartMonth}
+              onStartMonthChange={(value => setField('startMonth', value))}
               onExport={() => exportCompareCsv(compareResult?.price?.schedule, compareResult?.sac?.schedule, startMonth)}
               onExportPdf={() => exportCompareReport(compareResult, { rateLabel })}
             />
@@ -950,7 +837,7 @@ export default function App() {
               result={result}
               mode={mode}
               startMonth={startMonth}
-              onStartMonthChange={setStartMonth}
+              onStartMonthChange={(value => setField('startMonth', value))}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}
               onExportPdf={() => exportScheduleReport(result, { startMonth, modeLabel: reportModeLabel, rateLabel })}
             />
