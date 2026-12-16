@@ -53,6 +53,7 @@ export default function App() {
   const monthsId = useId()
   const interestId = useId()
   const maxPaymentId = useId()
+  const incomeId = useId()
   const directionLabelId = useId()
   const solveLabelId = useId()
   const systemLabelId = useId()
@@ -102,12 +103,13 @@ export default function App() {
   const correctionAvailable = (mode === 'price' || mode === 'sac' || mode === 'compare') && !sacreActive
   const correctionActive = correctionAvailable && advanced?.indexOn
   const reportModeLabel = (mode === 'growing' ? 'Curva' : mode === 'sac' ? 'SAC' : sacreActive ? 'SACRE' : 'Price') + (correctionActive ? ' + correção' : '')
-  const advancedCount = [sacreActive, correctionActive, balloonEnabled, costsActive].filter(Boolean).length
+  const incomeValue = parseMoney(advanced?.income)
+  const advancedCount = [sacreActive, correctionActive, balloonEnabled, costsActive, incomeValue > 0].filter(Boolean).length
   const advancedSummary = mode === 'price'
-    ? 'SACRE, correção monetária, pagamentos extras, seguros e taxas'
+    ? 'Renda, SACRE, correção monetária, extras, seguros e taxas'
     : mode === 'growing'
-      ? 'Pagamentos extras, seguros e taxas'
-      : 'Correção monetária, pagamentos extras, seguros e taxas'
+      ? 'Renda, pagamentos extras, seguros e taxas'
+      : 'Renda, correção monetária, extras, seguros e taxas'
 
   return (
     <main className="page">
@@ -319,6 +321,17 @@ export default function App() {
               )}
 
               <AdvancedOptions activeCount={advancedCount} summary={advancedSummary}>
+                {!isInverse && (
+                  <MoneyField
+                    id={incomeId}
+                    label="Renda mensal bruta (opcional)"
+                    value={advanced?.income ?? ''}
+                    placeholder="0,00"
+                    onChange={value => setters.advanced({ ...advanced, income: value })}
+                    hint="Mostra quanto da renda a parcela compromete. Alerta acima de 30%."
+                  />
+                )}
+
                 {mode === 'price' && (
                   <SacreOptions
                     enabled={sacre}
@@ -417,6 +430,7 @@ export default function App() {
               result={result}
               mode={mode}
               sacre={sacreActive}
+              income={isInverse ? 0 : incomeValue}
               startMonth={startMonth}
               onStartMonthChange={setters.startMonth}
               onExport={() => exportScheduleCsv(result?.schedule, startMonth)}

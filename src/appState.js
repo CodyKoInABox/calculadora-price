@@ -30,10 +30,11 @@ export function getStorage() {
 }
 
 
-/** Opções avançadas agrupadas: correção monetária (índice anual em %) na Price e no SAC. */
+/** Opções avançadas agrupadas: correção monetária (índice anual em %) na Price e no SAC e renda mensal (comprometimento). */
 export const DEFAULT_ADVANCED = {
   indexOn: false,
-  indexRate: ''
+  indexRate: '',
+  income: ''
 }
 
 export const DEFAULT_APP_STATE = {

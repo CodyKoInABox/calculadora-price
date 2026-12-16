@@ -245,6 +245,8 @@ export function encodeState(state) {
   if (['price', 'sac', 'compare'].includes(mode) && !sacreOn && state.advanced?.indexOn && indexRate > 0) {
     params.set('ix', String(Math.round(indexRate * 1000) / 1000))
   }
+  const income = parseMoney(state.advanced?.income)
+  if (income > 0) params.set('renda', moneyParam(income))
   if (mode === 'price' && state.sacre) {
     params.set('sc', '1')
     const trPercent = parseTrInput(state.trRate) * 100
@@ -410,6 +412,11 @@ export function decodeState(search) {
   const ix = parseNum(params.get('ix'))
   if (ix != null && ix > 0) {
     out.advanced = { indexOn: true, indexRate: String(ix).replace('.', ',') }
+    touched = true
+  }
+  const renda = parseNum(params.get('renda'))
+  if (renda != null && renda > 0) {
+    out.advanced = { ...out.advanced, income: formatMoney(renda) }
     touched = true
   }
 
