@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
-import PrepaymentPage from './components/PrepaymentPage'
-import CollectionPage from './components/CollectionPage'
+
+// As telas de Antecipação e Cobrança só são baixadas quando abertas.
+const loadPrepaymentPage = () => import('./components/PrepaymentPage')
+const loadCollectionPage = () => import('./components/CollectionPage')
+const PrepaymentPage = lazy(loadPrepaymentPage)
+const CollectionPage = lazy(loadCollectionPage)
 
 const VIEWS = [
   { id: 'calculadora', hash: '', label: 'Financiamento' },
@@ -31,6 +35,21 @@ export default function Shell() {
     setView(target.id)
   }
 
+  // Depois que a página terminou de carregar, busca as outras telas em segundo
+  // plano para que fiquem no cache offline (sw.js) mesmo sem serem abertas.
+  useEffect(() => {
+    const prefetch = () => {
+      loadPrepaymentPage().catch(() => {})
+      loadCollectionPage().catch(() => {})
+    }
+    if (document.readyState === 'complete') {
+      const id = setTimeout(prefetch, 0)
+      return () => clearTimeout(id)
+    }
+    window.addEventListener('load', prefetch, { once: true })
+    return () => window.removeEventListener('load', prefetch)
+  }, [])
+
   return (
     <>
       <nav className="view-nav" aria-label="Ferramentas">
@@ -48,8 +67,10 @@ export default function Shell() {
           ))}
         </div>
       </nav>
-      {view === 'antecipacao' && <PrepaymentPage />}
-      {view === 'cobranca' && <CollectionPage />}
+      <Suspense fallback={<p className="view-loading" role="status">Carregando…</p>}>
+        {view === 'antecipacao' && <PrepaymentPage />}
+        {view === 'cobranca' && <CollectionPage />}
+      </Suspense>
       {view === 'calculadora' && <App />}
     </>
   )
