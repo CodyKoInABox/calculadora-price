@@ -2,6 +2,10 @@ import { useEffect, useRef } from 'react'
 import useChartLib from '../useChartLib'
 import { applyChartDefaults, chartTheme, useColorScheme } from '../chartTheme'
 import { brl, percentAa } from '../format'
+import { installmentAt, totalOutlay } from '../installment'
+
+// Parcelas e total pago com seguros e taxas, como no resultado principal.
+const withCost = item => ({ ...item.result, cost: item.cost })
 
 
 const INDICATORS = [
@@ -9,10 +13,10 @@ const INDICATORS = [
   ['Taxa contratual', item => item.rateLabel],
   ['Valor financiado', item => brl.format(item.result.principal)],
   ['Prazo efetivo', item => `${item.result.effectiveMonths} meses`],
-  ['Primeira parcela', item => brl.format(item.result.schedule[0]?.payment || 0)],
-  ['Última parcela', item => brl.format(item.result.schedule.at(-1)?.payment || 0)],
+  ['Primeira parcela', item => brl.format(installmentAt(withCost(item), 0)?.total || 0)],
+  ['Última parcela', item => brl.format(installmentAt(withCost(item), item.result.schedule.length - 1)?.total || 0)],
   ['Juros totais', item => brl.format(item.result.totalInterest)],
-  ['Total pago', item => brl.format(item.result.down + item.result.totalRegular + item.result.totalBalloon)],
+  ['Total pago', item => brl.format(totalOutlay(withCost(item)))],
   ['CET (a.a.)', item => (Number.isFinite(item.cost?.cetAnnual) ? percentAa(item.cost.cetAnnual) : '—')],
   ['Seguros e taxas', item => (item.cost ? brl.format(item.cost.totalCost) : '—')]
 ]
