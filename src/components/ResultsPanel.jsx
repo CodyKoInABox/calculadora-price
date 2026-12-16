@@ -1,3 +1,4 @@
+import IncomeCommitment from './IncomeCommitment'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import useChartLib from '../useChartLib'
 import { applyChartDefaults, useColorScheme, withAlpha } from '../chartTheme'
@@ -21,7 +22,7 @@ function chargesBreakdown(item) {
   return `${parts.join(' + ')} (1º mês)`
 }
 
-export default function ResultsPanel({ result, mode, sacre = false, startMonth, onStartMonthChange, onExport, onExportPdf }) {
+export default function ResultsPanel({ result, mode, sacre = false, income = 0, startMonth, onStartMonthChange, onExport, onExportPdf }) {
   const ChartLib = useChartLib()
   const scheme = useColorScheme()
   const summaryTitleId = useId()
@@ -277,6 +278,7 @@ export default function ResultsPanel({ result, mode, sacre = false, startMonth, 
             </div>
           ))}
         </dl>
+        {!result.solved && <IncomeCommitment income={income} result={result} />}
         {result.curveFloorApplied && (
           <div className="curve-warning" role="status">
             <strong>Curva ajustada pelo piso de juros</strong>

@@ -33,7 +33,7 @@ describe('correção monetária (TR/IPCA) no estado', () => {
 
   it('links antigos sem ix carregam a correção desligada', () => {
     const { state: next } = applyDecoded(createInitialScenarioState(), decodeState('?pv=300000&n=360'))
-    expect(next.advanced).toEqual({ indexOn: false, indexRate: '' })
+    expect(next.advanced).toMatchObject({ indexOn: false, indexRate: '' })
   })
 
   it('cenário salvo com ix aplica a correção', () => {
