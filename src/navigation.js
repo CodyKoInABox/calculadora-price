@@ -44,6 +44,14 @@ export const VIEWS = [
     short: 'Portabilidade',
     description: 'Vale levar o saldo para outra taxa? Parcela, total e retorno dos custos.',
     group: 'more'
+  },
+  {
+    id: 'alugar',
+    hash: '#alugar-ou-comprar',
+    label: 'Alugar ou comprar?',
+    short: 'Alugar',
+    description: 'Patrimônio de quem compra financiado × quem aluga e investe a diferença.',
+    group: 'more'
   }
 ]
 

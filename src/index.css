@@ -1551,3 +1551,11 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
 .refinance-loss { color: var(--color-danger, #b91c1c); }
 .refinance-assumptions { margin-top: 14px; }
 .refinance-assumptions ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--text-sm); color: var(--color-text-2); }
+
+.rent-buy-assumptions { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.rent-buy-assumptions ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--text-sm); color: var(--color-text-2); }
+.rent-buy-years { margin-top: 14px; }
+.rent-buy-years table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-top: 10px; }
+.rent-buy-years th, .rent-buy-years td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.rent-buy-years th:first-child { text-align: left; }
+.rent-buy-years .table-wrap { overflow-x: auto; }
