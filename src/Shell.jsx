@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
+import { loadChart } from './useChartLib'
 import { loadExportPdf } from './exportPdfLoader'
 
 // As telas de Antecipação e Cobrança só são baixadas quando abertas.
@@ -7,7 +8,6 @@ const loadPrepaymentPage = () => import('./components/PrepaymentPage')
 const loadCollectionPage = () => import('./components/CollectionPage')
 const PrepaymentPage = lazy(loadPrepaymentPage)
 const CollectionPage = lazy(loadCollectionPage)
-
 
 const VIEWS = [
   { id: 'calculadora', hash: '', label: 'Financiamento' },
@@ -43,6 +43,7 @@ export default function Shell() {
     const prefetch = () => {
       loadPrepaymentPage().catch(() => {})
       loadCollectionPage().catch(() => {})
+      loadChart().catch(() => {})
       loadExportPdf().catch(() => {})
     }
     if (document.readyState === 'complete') {
