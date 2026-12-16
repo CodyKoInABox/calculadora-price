@@ -15,7 +15,7 @@ function monthlyRate(interestPct, period) {
   return period === 'aa' ? annualToMonthly(i) : i
 }
 
-const modeLabel = mode => (mode === 'growing' ? 'Curva' : mode === 'sacre' ? 'SACRE' : 'Price')
+const modeLabel = mode => (mode === 'growing' ? 'Curva' : mode === 'sac' ? 'SAC' : mode === 'sacre' ? 'SACRE' : 'Price')
 
 /**
  * Runs one saved scenario (a share-link query) through the same engine path as the screen.
@@ -34,7 +34,7 @@ export function runSavedScenario(query) {
 
   // encodeState omits m=price, so an absent mode means price
   const sourceMode = decoded.mode ?? 'price'
-  let mode = sourceMode === 'growing' ? 'growing' : 'price'
+  let mode = sourceMode === 'growing' || sourceMode === 'sac' ? sourceMode : 'price'
   if (mode === 'price' && sourceMode === 'price' && decoded.sacre) mode = 'sacre'
   const correctionRate = mode === 'sacre' ? parseTrInput(decoded.trRate) : 0
 

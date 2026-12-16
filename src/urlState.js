@@ -4,7 +4,7 @@ import { DEFAULT_DOWN, DEFAULT_INTEREST, DEFAULT_MAX_PAYMENT, DEFAULT_MONTHS, DE
 import { EMPTY_COST_INPUTS, parseCostInputs } from './engine/costs'
 import { parseTrInput } from './engine/sacre'
 
-const MODES = new Set(['price', 'growing', 'compare', 'ab'])
+const MODES = new Set(['price', 'sac', 'growing', 'compare', 'ab'])
 const RATE_PERIODS = new Set(['am', 'aa'])
 const DIRECTIONS = new Set(['forward', 'inverse'])
 const SOLVE_FOR = new Set(['principal', 'down'])

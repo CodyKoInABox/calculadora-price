@@ -168,7 +168,7 @@ export default function ResultsPanel({ result, mode, startMonth, onStartMonthCha
   const termLabel = termReduced
     ? `${result.effectiveMonths} meses (era ${result.months})`
     : `${result.months} meses`
-  const systemLabel = mode === 'growing' ? 'curva livre' : result.totalCorrection > 0 ? 'SACRE' : 'Tabela Price'
+  const systemLabel = mode === 'growing' ? 'curva livre' : mode === 'sac' ? 'SAC' : result.totalCorrection > 0 ? 'SACRE' : 'Tabela Price'
   const paymentValue = paymentVaries
     ? `${brl.format(firstPayment)} → ${brl.format(lastPayment)}`
     : brl.format(firstPayment)
