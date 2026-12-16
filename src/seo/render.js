@@ -5,7 +5,8 @@
  * substitui o conteúdo do #root quando carrega.
  */
 import { HOME_VIEW, VIEWS, mainViews, moreViews, viewPath } from '../navigation.js'
-import { SITE_NAME, pagePath, pageUrl } from './pages.js'
+import { HOME_PAGE, SEO_PAGES, SITE_NAME, pagePath, pageUrl } from './pages.js'
+import { pageContent } from './content.js'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ESCAPES[ch])
@@ -68,18 +69,53 @@ export function renderRoot(page) {
     '<noscript><p class="page-lead">A calculadora precisa de JavaScript. Ative-o no navegador para simular.</p></noscript></main>'
 }
 
+const pageBySlug = slug => SEO_PAGES.find(page => page.slug === slug)
+const link = (page, inner) => '<a href="' + pagePath(page) + '">' + inner + '</a>'
+
+/**
+ * Texto da página (fica fora do #root no HTML). Sem JavaScript aparece logo abaixo
+ * do cabeçalho; com o app carregado, SiteFooter o move para antes do rodapé.
+ */
+export function renderArticle(page, content = page.slug == null ? null : pageContent(page.slug)) {
+  const parts = ['<article id="seo-article" class="seo-article" aria-label="Como funciona">']
+  if (page.slug) {
+    parts.push('<nav class="seo-breadcrumb" aria-label="Trilha de navegação"><ol><li>' + link(HOME_PAGE, escapeHtml(HOME_PAGE.crumb)) +
+      '</li><li aria-current="page">' + escapeHtml(page.crumb) + '</li></ol></nav>')
+  }
+  if (content) {
+    for (const section of content.sections) parts.push('<section><h2>' + escapeHtml(section.h2) + '</h2>' + section.html + '</section>')
+    if (content.faq.length) {
+      parts.push('<section class="seo-faq"><h2>Perguntas frequentes</h2>' +
+        content.faq.map(item => '<h3>' + escapeHtml(item.q) + '</h3><p>' + escapeHtml(item.a) + '</p>').join('') + '</section>')
+    }
+    const related = content.related.map(pageBySlug).filter(Boolean)
+    if (related.length) {
+      parts.push('<section><h2>Veja também</h2><ul class="seo-related">' +
+        related.map(item => '<li>' + link(item, '<strong>' + escapeHtml(item.h1) + '</strong><span>' + escapeHtml(item.description) + '</span>') + '</li>').join('') + '</ul></section>')
+    }
+  }
+  parts.push('<nav class="seo-all" aria-label="Todas as calculadoras"><h2>Todas as calculadoras</h2><ul>' +
+    SEO_PAGES.map(item => '<li>' + (item === page ? '<span aria-current="page">' + escapeHtml(item.crumb) + '</span>' : link(item, escapeHtml(item.slug ? item.crumb : 'Simulador de financiamento'))) + '</li>').join('') +
+    '</ul></nav></article>')
+  return parts.join('')
+}
+
 /** Caminho do arquivo da página dentro da pasta do build ('' para o início). */
 export const pageFile = page => (page.slug ? page.slug + '/index.html' : 'index.html')
 
 const HEAD_BLOCK = /<!--seo:head-->|<!--seo:head:start-->[\s\S]*?<!--seo:head:end-->/
 const ROOT_BLOCK = /<!--seo:root-->|<!--seo:root:start-->[\s\S]*?<!--seo:root:end-->/
+const ARTICLE_BLOCK = /<!--seo:article-->|<!--seo:article:start-->[\s\S]*?<!--seo:article:end-->/
 
 /** Preenche (ou troca) os blocos da página no index.html. */
 export function fillTemplate(html, page) {
-  if (!HEAD_BLOCK.test(html) || !ROOT_BLOCK.test(html)) throw new Error('index.html sem os marcadores <!--seo:head--> e <!--seo:root-->')
+  if (![HEAD_BLOCK, ROOT_BLOCK, ARTICLE_BLOCK].every(block => block.test(html))) {
+    throw new Error('index.html sem os marcadores <!--seo:head-->, <!--seo:root--> e <!--seo:article-->')
+  }
   return html
     .replace(HEAD_BLOCK, () => '<!--seo:head:start-->\n    ' + renderHead(page) + '\n    <!--seo:head:end-->')
     .replace(ROOT_BLOCK, () => '<!--seo:root:start-->' + renderRoot(page) + '<!--seo:root:end-->')
+    .replace(ARTICLE_BLOCK, () => '<!--seo:article:start-->' + renderArticle(page) + '<!--seo:article:end-->')
 }
 
 export { pagePath }

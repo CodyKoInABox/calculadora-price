@@ -1564,3 +1564,53 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
 .rent-buy-years th, .rent-buy-years td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 .rent-buy-years th:first-child { text-align: left; }
 .rent-buy-years .table-wrap { overflow-x: auto; }
+
+/* Texto das páginas (seo/render.js). Com JS, só aparece depois de ir para o lugar
+   antes do rodapé (SeoArticleSlot), para não pular na tela enquanto o app carrega. */
+.js .seo-article:not(.is-placed) { display: none; }
+.seo-article {
+  max-width: 78ch;
+  margin: var(--space-10) auto 0;
+  padding: 0 var(--space-4);
+  color: var(--color-text);
+  line-height: 1.65;
+}
+.seo-article-slot .seo-article { padding: 0; }
+.seo-article h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: var(--space-8) 0 var(--space-3);
+}
+.seo-article h3 { font-size: 1.05rem; margin: var(--space-5) 0 var(--space-2); }
+.seo-article p, .seo-article ul, .seo-article ol { margin: 0 0 var(--space-3); }
+.seo-article ul, .seo-article ol { padding-left: 1.3em; }
+.seo-article li { margin-bottom: var(--space-1); }
+.seo-article a { color: var(--color-primary); }
+.seo-formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95em;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+}
+.seo-breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.seo-breadcrumb li + li::before { content: '›'; margin-right: var(--space-2); }
+.seo-related { list-style: none; padding: 0 !important; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.seo-related a {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-text);
+}
+.seo-related a:hover { border-color: var(--color-primary); }
+.seo-related span { font-size: var(--text-sm); color: var(--color-muted); line-height: 1.45; }
+.seo-all ul { list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.seo-all [aria-current='page'] { color: var(--color-muted); }

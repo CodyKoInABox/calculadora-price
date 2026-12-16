@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import testStatus from '../test-status.json'
 
 const REPO = 'https://github.com/CodyKoInABox/calculadora-price'
@@ -80,8 +81,32 @@ export function FeedbackLink({ variant = 'footer' }) {
   )
 }
 
+/**
+ * Lugar do texto da página (#seo-article, HTML estático fora do #root, ver
+ * seo/render.js): com o app carregado, o texto vem para cá, antes do rodapé.
+ */
+function SeoArticleSlot() {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const article = document.getElementById('seo-article')
+    const slot = ref.current
+    if (!article || !slot) return undefined
+    const parent = article.parentNode
+    const next = article.nextSibling
+    slot.appendChild(article)
+    article.classList.add('is-placed')
+    return () => {
+      article.classList.remove('is-placed')
+      if (parent?.isConnected) parent.insertBefore(article, next?.parentNode === parent ? next : null)
+    }
+  }, [])
+  return <div ref={ref} className="seo-article-slot" />
+}
+
 export function SiteFooter() {
   return (
+    <>
+    <SeoArticleSlot />
     <footer className="site-footer">
       <div className="site-footer-copy">
         <p>
@@ -98,5 +123,6 @@ export function SiteFooter() {
         <TestBadge />
       </div>
     </footer>
+    </>
   )
 }
