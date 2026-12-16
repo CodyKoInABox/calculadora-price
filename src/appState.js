@@ -136,7 +136,8 @@ export function runScenario(property, scenario) {
     down: parseMoney(scenario.downPayment),
     months: prepared.months,
     rate: toMonthlyRate(scenario.interest, scenario.ratePeriod || 'am'),
-    mode: 'price',
+    // Cada proposta do A vs B tem seu sistema (Price ou SAC).
+    mode: scenario.system === 'sac' ? 'sac' : 'price',
     balloons: prepared.balloons,
     extraEffect: scenario.extraEffect || 'payment',
     curveControls: [...curvePresets.linear]
