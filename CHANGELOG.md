@@ -15,6 +15,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Motor puro em `src/engine/` (`contract`, `prepayment`, `collection`, `dates`), com testes de valores calculados à mão.
 
 ### Alterado
+- Interface refeita (#52, #55–#59 e o PR final), sem mudança nos cálculos:
+  - Barra superior fixa com as abas Financiamento, Antecipação e Cobrança e os botões de ajuda, feedback e GitHub. Tema claro e escuro automático, seguindo o sistema, com cores em tokens CSS (`src/styles/tokens.css`).
+  - Formulário com os campos principais primeiro: "O que você quer descobrir?", valor do bem, entrada (com % e valor financiado), prazo (com anos) e juros (mês/ano). SACRE, pagamentos extras e seguros/taxas ficam em "Opções avançadas", que abre sozinho quando há algo ativo.
+  - Tipo de análise em abas (Simular, Price × SAC, A vs B), separado do formato das parcelas (Fixas ou Curva livre).
+  - Resumo com a resposta principal em destaque (parcela, ou valor máximo do bem/entrada mínima no cálculo inverso) e cartões de total pago, juros e CET.
+  - Gráficos e tabela seguem o tema. A tabela tem a primeira coluna fixa e legendas com cor.
+  - Comparações Price × SAC e A vs B com veredito e tabela lado a lado, que marca o melhor valor e mostra a diferença.
+  - Antecipação e Cobrança em etapas numeradas, com os mesmos campos do simulador e um estado vazio que diz o que fazer.
+  - No celular (e em telas estreitas), uma barra inferior mostra a parcela e o botão "Ver resultado" enquanto o resumo está fora da tela.
+  - Acessibilidade: grupos de botões com rótulo e `aria-pressed`, switches com nome e botões de ícone com `aria-label`.
 - Modo Curva com "maior parcela" mais rápido (`solveFromMaxPayment`, #28): a escala da curva é buscada a partir do cálculo anterior e o scan deixou de refazer a busca completa a cada candidato. Resultados idênticos aos da versão anterior, verificados em `src/engine/solver.equivalence.test.js`.
 - Ferramentas de build atualizadas: Vite 8, Vitest 5 e `@vitejs/plugin-react` 6 (#19). Sem mudança de uso nem de cálculo.
 - Painel "Amortizar ou investir?" removido da tela principal. O módulo `src/engine/invest.js` continua na API do motor.
