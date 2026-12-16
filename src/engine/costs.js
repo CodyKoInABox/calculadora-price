@@ -59,11 +59,14 @@ export function monthlyIrr(netPrincipal, payments) {
 /**
  * Custo efetivo total (CET) a partir do resultado do motor.
  * Seguros e taxas não entram no solver: são somados aos fluxos mensais só para o CET.
+ * withheld é a parte do principal que o cliente não recebe (IOF e tarifas financiados):
+ * o valor líquido do CET é principal − tarifas pagas no ato − withheld.
  *
- * @param {{ principal: number, property: number, schedule: Array<{ payment: number, balloon: number, balance: number }>, costs?: typeof DEFAULT_COSTS }} input
+ * @param {{ principal: number, property: number, schedule: Array<{ payment: number, balloon: number, balance: number }>, costs?: typeof DEFAULT_COSTS, withheld?: number }} input
  */
-export function computeCost({ principal, property, schedule, costs = DEFAULT_COSTS }) {
+export function computeCost({ principal, property, schedule, costs = DEFAULT_COSTS, withheld = 0 }) {
   const upfront = Math.max(0, Number(costs.upfront) || 0)
+  const financedCharges = Math.max(0, Number(withheld) || 0)
   const monthlyAdmin = Math.max(0, Number(costs.monthlyAdmin) || 0)
   const mipRate = Math.max(0, Number(costs.mipMonthly) || 0) / 100
   const dfiMonthly = (Math.max(0, Number(costs.dfiAnnual) || 0) / 100) * property / 12
@@ -86,7 +89,7 @@ export function computeCost({ principal, property, schedule, costs = DEFAULT_COS
   })
 
   const payments = rows.map(row => row.cashOut)
-  const netPrincipal = principal - upfront
+  const netPrincipal = principal - upfront - financedCharges
   const cetMonthly = monthlyIrr(netPrincipal, payments)
   const cetAnnual = Number.isFinite(cetMonthly) ? Math.expm1(12 * Math.log1p(cetMonthly)) : Number.NaN
 
@@ -94,6 +97,7 @@ export function computeCost({ principal, property, schedule, costs = DEFAULT_COS
     cetAnnual,
     cetMonthly,
     upfront: round2(upfront),
+    withheld: round2(financedCharges),
     totalMip: round2(totalMip),
     totalDfi: round2(totalDfi),
     totalAdmin: round2(totalAdmin),
