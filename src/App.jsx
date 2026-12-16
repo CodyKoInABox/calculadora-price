@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { curvePresets, parseMoney, simulateFinancing, monthlyToAnnual } from './engine/math'
 import { formatMoneyInput, exportScheduleCsv, exportCompareCsv, exportAbCompareCsv, number } from './format'
-import { applyUrlToHistory, buildShareUrl, decodeState, encodeState } from './urlState'
+import { applyUrlToHistory, buildShareUrl, decodeState } from './urlState'
 import { exportAbReport, exportCompareReport, exportScheduleReport } from './exportPdf'
 import { solveInBackground } from './solverClient'
 import { computeCost, parseCostInputs } from './engine/costs'
 import CostsEditor from './components/CostsEditor'
 import SacreOptions from './components/SacreOptions'
 import { parseTrInput } from './engine/sacre'
-import { addSaved, exportFile, importFile, mergeImported, readSaved, removeSaved, writeSaved } from './savedScenarios'
 import ScenariosPanel from './components/ScenariosPanel'
 import MultiComparePanel from './components/MultiComparePanel'
-import { compareSavedScenarios } from './multiCompare'
 import IncomeLimit from './components/IncomeLimit'
 import CurveEditor from './components/CurveEditor'
 import ResultsPanel from './components/ResultsPanel'
@@ -21,8 +19,8 @@ import { AuthorCredit, FeedbackLink, SiteFooter } from './components/SiteMeta'
 import HelpDialog, { HelpTrigger } from './components/HelpDialog'
 import InterestField from './components/InterestField'
 import ExtrasEditor from './components/ExtrasEditor'
-import { getStorage, prepareScheduleInputs, runScenario, toMonthlyRate } from './appState'
-import { saveBlob } from './download'
+import { prepareScheduleInputs, runScenario, toMonthlyRate } from './appState'
+import { useSavedScenarios } from './hooks/useSavedScenarios'
 import { applyDecoded, copyScenarioAToB, createInitialScenarioState, scenarioReducer } from './scenarioReducer'
 
 const DIRECTION_HINTS = {
@@ -52,9 +50,6 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [solving, setSolving] = useState(false)
   const [formError, setFormError] = useState(null)
-  const [saved, setSaved] = useState(() => readSaved(getStorage()))
-  const [savedError, setSavedError] = useState(null)
-  const [multiCompare, setMultiCompare] = useState(null)
   const curveRaf = useRef(null)
   const solveToken = useRef(0)
   const urlSyncReady = useRef(false)
@@ -235,10 +230,6 @@ export default function App() {
     setAbResult(null)
   }, [mode, curveControls, balloons, balloonEnabled, extraEffect, months, propertyValue, downPayment, interest, ratePeriod, scenarioA, scenarioB, direction, solveFor, maxPayment, costInputs, sacre, trRate])
 
-  useEffect(() => {
-    writeSaved(getStorage(), saved)
-  }, [saved])
-
   const applyState = decoded => {
     const { overrides } = applyDecoded(scenario, decoded)
     dispatch({ type: 'applyDecoded', decoded })
@@ -246,59 +237,10 @@ export default function App() {
     runSimulate(overrides)
   }
 
-  const onSaveScenario = name => {
-    const query = encodeState({
-      propertyValue,
-      downPayment,
-      months,
-      interest,
-      ratePeriod,
-      mode,
-      direction,
-      solveFor,
-      maxPayment,
-      extraEffect,
-      balloonEnabled,
-      balloons,
-      activePreset,
-      curveControls,
-      scenarioA,
-      scenarioB,
-      costInputs,
-      sacre,
-      trRate
-    }).toString()
-    const next = addSaved(saved, { name, query })
-    if (next.error) {
-      setSavedError(next.error)
-      return
-    }
-    setSavedError(null)
-    setSaved(next.list)
-  }
-
-  const onLoadScenario = item => {
-    setSavedError(null)
-    applyState(decodeState(item.query) ?? {})
-  }
-
-  const onDeleteScenario = id => setSaved(prev => removeSaved(prev, id))
-
-  const onCompareScenarios = selectedItems => setMultiCompare(compareSavedScenarios(selectedItems))
-
-  const onExportScenarios = () => {
-    saveBlob('cenarios-calculadora-price.json', exportFile(saved), 'application/json')
-  }
-
-  const onImportScenarios = async file => {
-    const result = importFile(await file.text())
-    if (result.error) {
-      setSavedError(result.error)
-      return
-    }
-    setSavedError(null)
-    setSaved(prev => mergeImported(prev, result.scenarios))
-  }
+  const {
+    saved, savedError, multiCompare, closeMultiCompare, onSaveScenario, onLoadScenario,
+    onDeleteScenario, onCompareScenarios, onExportScenarios, onImportScenarios
+  } = useSavedScenarios(scenario, applyState)
 
   useEffect(() => {
     const decoded = decodeState(window.location.search)
@@ -803,7 +745,7 @@ export default function App() {
         </aside>
 
         <div className={`results${solving ? ' is-solving' : ''}`} aria-busy={solving}>
-          {multiCompare && <MultiComparePanel items={multiCompare} onClose={() => setMultiCompare(null)} />}
+          {multiCompare && <MultiComparePanel items={multiCompare} onClose={closeMultiCompare} />}
           <div className="print-only print-banner">
             <strong>Calculadora PRICE</strong>
             <span>
