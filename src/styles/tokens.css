@@ -1,0 +1,143 @@
+/*
+ * Design tokens da Calculadora PRICE.
+ * Toda cor, espaçamento, raio, sombra e tamanho de fonte da interface sai daqui.
+ * O tema escuro troca só os tokens de cor (prefers-color-scheme).
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Tipografia */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Manrope, var(--font-sans);
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: clamp(26px, 3.2vw, 34px);
+  --text-display: clamp(30px, 4.4vw, 44px);
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* Espaçamento (escala de 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Raios */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Medidas de controle */
+  --control-h: 46px;
+  --control-h-sm: 36px;
+  --appbar-h: 60px;
+
+  /* Movimento */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: .15s;
+  --dur: .22s;
+
+  /* Cores — tema claro */
+  --color-bg: #f4f5f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f8fb;
+  --color-surface-3: #eceef4;
+  --color-border: #e2e5ed;
+  --color-border-strong: #c9cedb;
+  --color-text: #141826;
+  --color-text-2: #3b4156;
+  --color-muted: #5f667a;
+
+  --color-primary: #4a45c2;
+  --color-primary-hover: #3b36a6;
+  --color-primary-soft: #eeedfc;
+  --color-primary-line: #d6d4f7;
+  --color-on-primary: #ffffff;
+
+  --color-b: #0b7a6c;
+  --color-b-soft: #e5f5f2;
+  --color-b-line: #bfe4dc;
+
+  --color-success: #0d7650;
+  --color-success-soft: #e4f5ed;
+  --color-danger: #b8232b;
+  --color-danger-soft: #fdecec;
+  --color-danger-line: #f3c6c4;
+  --color-warning: #94560a;
+  --color-warning-soft: #fdf3e2;
+  --color-warning-line: #f1d6a6;
+
+  --color-focus: rgba(74, 69, 194, .32);
+  --color-scrim: rgba(15, 18, 32, .5);
+
+  --chart-1: #4a45c2;
+  --chart-2: #d98a00;
+  --chart-3: #0d8a64;
+  --chart-4: #8a90a3;
+  --chart-grid: rgba(20, 24, 38, .07);
+  --chart-text: #5f667a;
+
+  --shadow-sm: 0 1px 2px rgba(16, 20, 40, .05), 0 1px 1px rgba(16, 20, 40, .03);
+  --shadow-md: 0 6px 20px rgba(16, 20, 40, .07), 0 1px 3px rgba(16, 20, 40, .05);
+  --shadow-lg: 0 24px 64px rgba(16, 20, 40, .22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0d1017;
+    --color-surface: #151922;
+    --color-surface-2: #1b202c;
+    --color-surface-3: #232937;
+    --color-border: #2a3141;
+    --color-border-strong: #3b4457;
+    --color-text: #e9ebf3;
+    --color-text-2: #c4c9d6;
+    --color-muted: #9ca3b5;
+
+    --color-primary: #a9a5ff;
+    --color-primary-hover: #c3c0ff;
+    --color-primary-soft: #24234a;
+    --color-primary-line: #3b3a70;
+    --color-on-primary: #14133a;
+
+    --color-b: #5fd3c1;
+    --color-b-soft: #13302c;
+    --color-b-line: #22544c;
+
+    --color-success: #5ad19e;
+    --color-success-soft: #12312a;
+    --color-danger: #ff9393;
+    --color-danger-soft: #3a1b1f;
+    --color-danger-line: #5e2a2f;
+    --color-warning: #f2b860;
+    --color-warning-soft: #352712;
+    --color-warning-line: #5a4220;
+
+    --color-focus: rgba(169, 165, 255, .4);
+    --color-scrim: rgba(0, 0, 0, .62);
+
+    --chart-1: #a9a5ff;
+    --chart-2: #f2b860;
+    --chart-3: #5ad19e;
+    --chart-4: #7d8598;
+    --chart-grid: rgba(233, 235, 243, .08);
+    --chart-text: #9ca3b5;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
+  }
+}
