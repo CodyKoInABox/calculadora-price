@@ -188,6 +188,16 @@ export const HELP_SECTIONS = [
     ]
   },
   {
+    id: 'ferramentas',
+    title: 'Outras ferramentas',
+    items: [
+      {
+        term: 'Descobrir a taxa',
+        text: 'Para ofertas "N vezes de R$ X": informe o preço à vista, o número e o valor das parcelas. A taxa mensal é a que iguala o preço à vista (menos a entrada) às parcelas descontadas mês a mês (TIR); a anual é (1 + mensal)^12 − 1. Com "primeira parcela no ato", ela é paga na compra. Tarifas pagas no ato entram só no CET. O botão "Ver tabela e gráficos" abre o simulador com essa taxa.'
+      }
+    ]
+  },
+  {
     id: 'limites',
     title: 'Limites da simulação',
     items: [

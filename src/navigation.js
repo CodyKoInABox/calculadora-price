@@ -14,6 +14,14 @@ export const VIEWS = [
     group: 'main'
   },
   {
+    id: 'taxa',
+    hash: '#taxa',
+    label: 'Descobrir a taxa',
+    short: 'Taxa',
+    description: 'Taxa de juros e CET embutidos numa oferta "N vezes de R$ X".',
+    group: 'main'
+  },
+  {
     id: 'antecipacao',
     hash: '#antecipacao',
     label: 'Antecipar parcelas',
