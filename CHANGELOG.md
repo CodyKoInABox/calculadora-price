@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Corrigido
+- Price: a última parcela não absorve mais o erro de arredondamento acumulado. Cada parcela fica a até cerca de 1 centavo da PMT exata, com o centavo escolhido mês a mês para o saldo seguir o saldo exato da Price. Exemplo: 100 mil a 2% a.m. em 480 meses terminava com última parcela de 1.367,83 (regular 2.000,15); agora termina em 2.000,15. As parcelas podem variar 1 centavo entre si. SACRE sem TR acompanha a Price; SAC, Curva e SACRE com TR não mudam.
+
 ### Adicionado
 - Menu de ajuda, aberto pelo botão "Ajuda" no topo. Explica cada campo, os modelos de parcela, o que significa cada resultado (incluindo CET e piso de juros), pagamentos extras, seguros e taxas, cenários e limites da simulação. Conteúdo em `src/help.js`.
 - Conferência das contas (`src/engine/proof.js`): amortizado + saldo devedor = financiado (+ correção TR); total pago + saldo devedor = financiado + juros (+ correção TR); e, no fim do prazo, juros = total pago − financiado. Usada só pelos testes automatizados, sem seção visível na tela.
