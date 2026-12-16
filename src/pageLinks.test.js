@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_FINANCING, readFinancing } from './calcShared'
 import { contractInstallments } from './engine/contract'
 import { curvePresets, parseMoney, simulateFinancing } from './engine/math'
-import { decodeFinancing, encodeFinancing, financingFromSimulator } from './financingUrl'
+import { decodeFinancing, encodeFinancing } from './financingUrl'
 import {
   canLinkSimulation,
   decodeCollection,
