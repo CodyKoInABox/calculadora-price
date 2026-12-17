@@ -74,9 +74,10 @@ function renderAppbar(view) {
 }
 
 /**
- * Conteúdo inicial do #root: topo, h1 e chamada da página. Com JavaScript fica
- * invisível (só reserva o espaço) até o React trocar pelo app: se fosse pintado, o
- * h1/chamada do React, criado depois, viraria o LCP e atrasaria a métrica.
+ * Topo, h1 e chamada da página, logo depois do #root (fora dele, para o React não
+ * apagar). Aparece antes de o app carregar e é escondido pelo CSS quando o #root
+ * ganha conteúdo; sem JavaScript continua visível. Ficar fora do #root também
+ * deixa essa primeira pintura valer como LCP.
  */
 export function renderRoot(page) {
   return '<div class="seo-static">' + renderAppbar(page.view) +
