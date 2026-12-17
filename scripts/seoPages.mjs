@@ -1,12 +1,13 @@
 /**
  * Plugin do Vite: escreve um HTML estático por página de src/seo/pages.js
- * (dist/<slug>/index.html) e o 404.html, todos a partir do index.html do build.
+ * (dist/<slug>/index.html) e o 404.html, todos a partir do index.html do build,
+ * mais sitemap.xml e robots.txt.
  * Roda dentro do npm run build; não precisa de passo extra no deploy.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { HOME_PAGE, NOT_FOUND_PAGE, SEO_PAGES } from '../src/seo/pages.js'
-import { fillTemplate, pageFile } from '../src/seo/render.js'
+import { fillTemplate, pageFile, renderRobots, renderSitemap } from '../src/seo/render.js'
 
 export default function seoPages() {
   let outDir = 'dist'
@@ -29,6 +30,9 @@ export default function seoPages() {
         await mkdir(path.dirname(target), { recursive: true })
         await writeFile(target, fillTemplate(template, page))
       }
+      const today = new Date().toISOString().slice(0, 10)
+      await writeFile(path.join(outDir, 'sitemap.xml'), renderSitemap(today))
+      await writeFile(path.join(outDir, 'robots.txt'), renderRobots())
     }
   }
 }
