@@ -1,8 +1,15 @@
-﻿# Changelog
+# Changelog
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
+
+### SEO
+- Cada calculadora tem endereço próprio com HTML estático gerado no build (#88): `/calculadora-curva-de-parcelas/`, `/parcelas-intermediarias/`, `/tabela-price/`, `/tabela-sac/`, `/price-ou-sac/`, `/comparar-financiamentos/`, `/quanto-posso-financiar/`, `/amortizar-ou-investir/`, `/descobrir-taxa-de-juros/`, `/antecipacao-de-parcelas/`, `/parcelas-em-atraso/`, `/portabilidade-de-financiamento/` e `/alugar-ou-comprar/`. Título, descrição, canonical, hreflang e h1 próprios; as páginas do simulador abrem já configuradas (ex.: curva). Abas e "Mais ferramentas" viram links reais; `/#taxa` e os outros hashes antigos redirecionam mantendo a query; `404.html` (noindex) abre o simulador.
+- Texto em cada página (#89): o que é, como usar, fórmulas, exemplo com números do motor (conferidos com as fórmulas fechadas nos testes), perguntas frequentes, trilha de navegação e links para todas as calculadoras. Visível sem JavaScript.
+- JSON-LD (WebApplication gratuita, WebSite, WebPage, BreadcrumbList, FAQPage e HowTo na curva), Open Graph e Twitter card com imagem 1200×630 por página (#90).
+- `sitemap.xml` e `robots.txt` no build; manifest com atalhos, categorias e ícones PNG; apple-touch-icon (#91).
+- Fontes sem bloquear a primeira pintura e HTML estático que não atrasa o LCP (#92).
 
 ### Corrigido
 - Price: a última parcela não absorve mais o erro de arredondamento acumulado. Cada parcela fica a até cerca de 1 centavo da PMT exata, com o centavo escolhido mês a mês para o saldo seguir o saldo exato da Price. Exemplo: 100 mil a 2% a.m. em 480 meses terminava com última parcela de 1.367,83 (regular 2.000,15); agora termina em 2.000,15. As parcelas podem variar 1 centavo entre si. SACRE sem TR acompanha a Price; SAC, Curva e SACRE com TR não mudam.
