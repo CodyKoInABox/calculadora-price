@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BASE_PATH, HOME_PAGE, NOT_FOUND_PAGE, SEO_PAGES, SITE_URL, pageForView, pageFromPath, pagePath, pageUrl } from './pages'
-import { fillTemplate, pageFile, renderHead, renderRoot } from './render'
+import { fillTemplate, pageFile, renderHead, renderRobots, renderRoot, renderSitemap } from './render'
 import { VIEWS, routeFromLocation, viewPath } from '../navigation'
 import { decodeState } from '../urlState'
 
@@ -121,5 +121,20 @@ describe('static HTML', () => {
     expect(sac).toContain('Calculadora Tabela SAC')
     expect(sac).not.toContain(HOME_PAGE.title)
     expect(() => fillTemplate('<html></html>', HOME_PAGE)).toThrow()
+  })
+})
+
+describe('sitemap and robots', () => {
+  it('lists every indexable page once with lastmod', () => {
+    const xml = renderSitemap('2026-12-16')
+    expect(xml.match(/<url>/g)).toHaveLength(SEO_PAGES.length)
+    for (const page of SEO_PAGES) expect(xml).toContain('<loc>' + pageUrl(page) + '</loc>')
+    expect(xml).toContain('<lastmod>2026-12-16</lastmod>')
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
+    expect(xml).not.toContain('null')
+  })
+
+  it('allows crawling and points to the sitemap', () => {
+    expect(renderRobots()).toBe('User-agent: *\nAllow: /\n\nSitemap: https://codykoinabox.github.io/calculadora-price/sitemap.xml\n')
   })
 })

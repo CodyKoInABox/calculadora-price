@@ -5,7 +5,7 @@
  * substitui o conteúdo do #root quando carrega.
  */
 import { HOME_VIEW, VIEWS, mainViews, moreViews, viewPath } from '../navigation.js'
-import { HOME_PAGE, SEO_PAGES, SITE_NAME, pagePath, pageUrl } from './pages.js'
+import { HOME_PAGE, SEO_PAGES, SITE_NAME, SITE_URL, pagePath, pageUrl } from './pages.js'
 import { pageContent } from './content.js'
 import { OG_HEIGHT, OG_WIDTH, ogImageUrl } from './og.js'
 import { jsonLdScript, structuredData } from './structuredData.js'
@@ -109,6 +109,26 @@ export function renderArticle(page, content = page.slug == null ? null : pageCon
     SEO_PAGES.map(item => '<li>' + (item === page ? '<span aria-current="page">' + escapeHtml(item.crumb) + '</span>' : link(item, escapeHtml(item.slug ? item.crumb : 'Simulador de financiamento'))) + '</li>').join('') +
     '</ul></nav></article>')
   return parts.join('')
+}
+
+/** sitemap.xml com todas as páginas indexáveis; lastmod = data do build (AAAA-MM-DD). */
+export function renderSitemap(lastmod) {
+  const urls = SEO_PAGES.map(page =>
+    '  <url>\n    <loc>' + escapeHtml(pageUrl(page)) + '</loc>\n    <lastmod>' + lastmod + '</lastmod>\n' +
+    '    <xhtml:link rel="alternate" hreflang="pt-BR" href="' + escapeHtml(pageUrl(page)) + '" />\n  </url>'
+  )
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    urls.join('\n') + '\n</urlset>\n'
+}
+
+/**
+ * robots.txt da pasta do site. Buscadores só leem o robots.txt da raiz do domínio
+ * (codykoinabox.github.io/robots.txt, fora deste repositório); este arquivo serve de
+ * referência e passa a valer se o site ganhar domínio próprio.
+ */
+export function renderRobots() {
+  return 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE_URL + 'sitemap.xml\n'
 }
 
 /** Caminho do arquivo da página dentro da pasta do build ('' para o início). */

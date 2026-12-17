@@ -1,19 +1,54 @@
 {
+  "id": "/calculadora-price/",
   "name": "Calculadora Price Avançada",
   "short_name": "Price Avançada",
-  "description": "Financiamento com curva de parcelas editável, balões, Price × SAC, CET e antecipação. Funciona offline.",
+  "description": "Simulador de financiamento com curva de parcelas editável, balões, Price × SAC, CET e antecipação. Funciona offline.",
   "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#524fa0",
+  "categories": [
+    "finance",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Curva de parcelas",
+      "url": "calculadora-curva-de-parcelas/",
+      "description": "Parcelas crescentes, decrescentes ou do seu jeito"
+    },
+    {
+      "name": "Price ou SAC",
+      "url": "price-ou-sac/",
+      "description": "Os dois sistemas lado a lado"
+    },
+    {
+      "name": "Descobrir a taxa de juros",
+      "url": "descobrir-taxa-de-juros/",
+      "description": "Taxa embutida num parcelamento"
     }
   ]
 }
