@@ -73,11 +73,15 @@ function renderAppbar(view) {
     '<div class="appbar-actions"></div></div></header>'
 }
 
-/** Conteúdo inicial do #root: topo, h1 e chamada da página. */
+/**
+ * Conteúdo inicial do #root: topo, h1 e chamada da página. Com JavaScript fica
+ * invisível (só reserva o espaço) até o React trocar pelo app: se fosse pintado, o
+ * h1/chamada do React, criado depois, viraria o LCP e atrasaria a métrica.
+ */
 export function renderRoot(page) {
-  return renderAppbar(page.view) +
+  return '<div class="seo-static">' + renderAppbar(page.view) +
     '<main class="page"><header class="page-head"><h1>' + escapeHtml(page.h1) + '</h1><p class="page-lead">' + escapeHtml(page.lead) + '</p></header>' +
-    '<noscript><p class="page-lead">A calculadora precisa de JavaScript. Ative-o no navegador para simular.</p></noscript></main>'
+    '<noscript><p class="page-lead">A calculadora precisa de JavaScript. Ative-o no navegador para simular.</p></noscript></main></div>'
 }
 
 const pageBySlug = slug => SEO_PAGES.find(page => page.slug === slug)

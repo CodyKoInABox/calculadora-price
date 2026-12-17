@@ -1565,6 +1565,9 @@ tr.balloon-row th[scope="row"] { background: var(--color-warning-soft); }
 .rent-buy-years th:first-child { text-align: left; }
 .rent-buy-years .table-wrap { overflow-x: auto; }
 
+/* HTML estático do #root (seo/render.js): com JS só reserva o espaço até o React montar. */
+.js .seo-static { visibility: hidden; }
+
 /* Texto das páginas (seo/render.js). Com JS, só aparece depois de ir para o lugar
    antes do rodapé (SeoArticleSlot), para não pular na tela enquanto o app carrega. */
 .js .seo-article:not(.is-placed) { display: none; }
