@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import Shell from './Shell'
 import { routeFromLocation } from './navigation'
 import './index.css'
@@ -13,11 +13,24 @@ if (route.redirect) {
   if (route.page.preset && !window.location.search) {
     window.history.replaceState(null, '', `${window.location.pathname}?${route.page.preset}`)
   }
-  createRoot(document.getElementById('root')).render(
+  const root = document.getElementById('root')
+  const app = (
     <StrictMode>
       <Shell />
     </StrictMode>
   )
+  // O build deixa o app já renderizado no #root (scripts/seoPages.mjs): hidrata.
+  // Sem isso (dev), monta do zero.
+  if (root.firstElementChild) {
+    hydrateRoot(root, app, {
+      // Se o HTML do build não bater com o app (ex.: mês da data inicial virou entre o
+      // deploy e a visita), o React refaz a tela; registra o motivo para depuração.
+      onRecoverableError(error) {
+        console.warn('Hidratação refeita pelo React:', error)
+      }
+    })
+  }
+  else createRoot(root).render(app)
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
